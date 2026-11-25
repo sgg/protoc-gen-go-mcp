@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"

@@ -30,9 +30,9 @@ import (
 	"time"
 
 	"github.com/google/go-cmp/cmp"
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/gen"
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime"
 	"github.com/santhosh-tekuri/jsonschema/v5"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/gen"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"

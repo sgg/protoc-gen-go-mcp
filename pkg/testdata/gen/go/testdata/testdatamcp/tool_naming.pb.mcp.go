@@ -4,7 +4,7 @@
 package testdatamcp
 
 import (
-	testdata "github.com/redpanda-data/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
+	testdata "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
 )
 
 import (
@@ -13,7 +13,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"connectrpc.com/connect"
 	grpc "google.golang.org/grpc"
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 )
 
 var (

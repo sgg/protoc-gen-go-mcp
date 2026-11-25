@@ -20,9 +20,9 @@ import (
 	"testing"
 
 	. "github.com/onsi/gomega"
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime"
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime/mark3labs"
-	testdata "github.com/redpanda-data/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime/mark3labs"
+	testdata "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
 )
 
 func TestExtraPropertiesSchemaModification(t *testing.T) {

@@ -2,4 +2,4 @@ version: v2
 plugins:
   - local: ../.bin/protoc-gen-go
     out: ../pkg
-    opt: module=github.com/redpanda-data/protoc-gen-go-mcp/pkg
+    opt: module=github.com/sgg/protoc-gen-go-mcp/pkg

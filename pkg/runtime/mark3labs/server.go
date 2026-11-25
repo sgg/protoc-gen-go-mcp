@@ -21,7 +21,7 @@ import (
 
 	"github.com/mark3labs/mcp-go/mcp"
 	mcpserver "github.com/mark3labs/mcp-go/server"
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 )
 
 type server struct {

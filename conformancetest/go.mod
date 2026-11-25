@@ -1,11 +1,11 @@
-module github.com/redpanda-data/protoc-gen-go-mcp/conformancetest
+module github.com/sgg/protoc-gen-go-mcp/conformancetest
 
 go 1.26.1
 
 require (
 	github.com/redpanda-data/ai-sdk-go v0.0.0-20260529154443-413292e00db5
-	github.com/redpanda-data/protoc-gen-go-mcp v0.0.0
 	github.com/santhosh-tekuri/jsonschema/v5 v5.3.1
+	github.com/sgg/protoc-gen-go-mcp v0.0.0
 	google.golang.org/protobuf v1.36.11
 )
 
@@ -49,4 +49,4 @@ require (
 	google.golang.org/grpc v1.82.1 // indirect
 )
 
-replace github.com/redpanda-data/protoc-gen-go-mcp => ../
+replace github.com/sgg/protoc-gen-go-mcp => ../

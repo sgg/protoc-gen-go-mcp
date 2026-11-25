@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	. "github.com/onsi/gomega"
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime"
-	testdatamcp "github.com/redpanda-data/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata/testdatamcp"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
+	testdatamcp "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata/testdatamcp"
 )
 
 // recordingServer captures registered tools so tests can assert which tools
