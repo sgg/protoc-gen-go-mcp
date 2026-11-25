@@ -28,14 +28,6 @@ type MCPServer interface {
 	AddTool(tool Tool, handler ToolHandler)
 }
 
-// Tool describes an MCP tool independent of any MCP library.
-type Tool struct {
-	Name            string
-	Description     string
-	RawInputSchema  json.RawMessage
-	RawOutputSchema json.RawMessage
-}
-
 // ToolHandler is the callback invoked when an MCP client calls a tool.
 type ToolHandler func(ctx context.Context, request *CallToolRequest) (*CallToolResult, error)
 

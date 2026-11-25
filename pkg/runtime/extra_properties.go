@@ -5,7 +5,7 @@ import (
 )
 
 // Option defines functional options for MCP functions
-type Option func(*config)
+type Option func(*Config)
 
 // ExtraProperty defines an additional property to add to tool schemas
 type ExtraProperty struct {
@@ -15,7 +15,8 @@ type ExtraProperty struct {
 	ContextKey  interface{}
 }
 
-type config struct {
+// Config holds the registration options applied by Option funcs.
+type Config struct {
 	ExtraProperties []ExtraProperty
 	NamePrefix      string
 	ToolFilter      func(toolName string) bool
@@ -25,14 +26,14 @@ type config struct {
 // time. Useful when the same service is registered multiple times under
 // different names (e.g. separate database instances).
 func WithNamePrefix(prefix string) Option {
-	return func(c *config) {
+	return func(c *Config) {
 		c.NamePrefix = prefix
 	}
 }
 
 // WithExtraProperties adds extra properties to tool schemas and extracts them from request arguments
 func WithExtraProperties(properties ...ExtraProperty) Option {
-	return func(c *config) {
+	return func(c *Config) {
 		c.ExtraProperties = append(c.ExtraProperties, properties...)
 	}
 }
@@ -43,25 +44,25 @@ func WithExtraProperties(properties ...ExtraProperty) Option {
 // generated tool descriptors' names. Useful when a service exposes a
 // conditional subset of its tools (e.g. feature-gated writes).
 func WithToolFilter(keep func(toolName string) bool) Option {
-	return func(c *config) {
+	return func(c *Config) {
 		c.ToolFilter = keep
 	}
 }
 
 // NewConfig creates a new config instance
-func NewConfig() *config {
-	return &config{}
+func NewConfig() *Config {
+	return &Config{}
 }
 
 // ShouldRegister reports whether a tool with the given final name (after
 // ApplyConfig) passes the configured tool filter. Called by generated code
 // before AddTool; with no filter configured every tool is registered.
-func (c *config) ShouldRegister(toolName string) bool {
+func (c *Config) ShouldRegister(toolName string) bool {
 	return c.ToolFilter == nil || c.ToolFilter(toolName)
 }
 
 // ApplyConfig applies all config options (name prefix, extra properties) to a tool.
-func ApplyConfig(tool Tool, config *config) Tool {
+func ApplyConfig(tool Tool, config *Config) Tool {
 	if config.NamePrefix != "" {
 		tool.Name = config.NamePrefix + "_" + tool.Name
 	}
