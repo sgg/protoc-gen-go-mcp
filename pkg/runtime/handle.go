@@ -39,7 +39,15 @@ func HandleMessage(cfg *Config, in protoreflect.MessageDescriptor, newReq func()
 	if cfg == nil {
 		cfg = NewConfig()
 	}
-	return func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	return func(ctx context.Context, req *mcp.CallToolRequest) (result *mcp.CallToolResult, err error) {
+		// go-sdk serves each request on its own goroutine and does not recover,
+		// so a panic in a handler would end the whole server process.
+		defer func() {
+			if r := recover(); r != nil {
+				result, err = ErrorResult("internal error: handler panicked"), nil
+			}
+		}()
+
 		var raw json.RawMessage
 		if req != nil && req.Params != nil {
 			raw = req.Params.Arguments
@@ -74,6 +82,9 @@ func HandleMessage(cfg *Config, in protoreflect.MessageDescriptor, newReq func()
 		resp, err := call(ctx, msg)
 		if err != nil {
 			return StatusResult(err), nil
+		}
+		if resp == nil {
+			return ErrorResult("internal error: handler returned no response"), nil
 		}
 		structured, err := EncodeMessage(resp)
 		if err != nil {

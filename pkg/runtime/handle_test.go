@@ -9,6 +9,7 @@ import (
 	. "github.com/onsi/gomega"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/sgg/protoc-gen-go-mcp/internal/mcptest"
 	testdata "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
@@ -113,5 +114,46 @@ func TestHandle(t *testing.T) {
 		res := mcptest.Call(t, s, "create_item", map[string]any{"name": "x"})
 		g.Expect(res.IsError).To(BeTrue())
 		g.Expect(mcptest.Text(t, res)).To(ContainSubstring("NOT_FOUND"))
+	})
+}
+
+// A dynamic handler that returns (nil, nil) or panics must not take the whole
+// server process down: go-sdk runs each request in its own goroutine with no
+// recover, so either would kill a stdio server.
+func TestHandleMessage_NilResponseAndPanicDoNotCrashServer(t *testing.T) {
+	desc := (&testdata.CreateItemRequest{}).ProtoReflect().Descriptor()
+	newReq := func() proto.Message { return &testdata.CreateItemRequest{} }
+	tool := Tool{Name: "t", RawInputSchema: json.RawMessage(`{"type":"object"}`)}
+
+	connect := func(t *testing.T, call func(context.Context, proto.Message) (proto.Message, error)) *mcp.ClientSession {
+		return mcptest.Connect(t, func(s *mcp.Server) {
+			s.AddTool(tool.MCP(), HandleMessage(nil, desc, newReq, call))
+		})
+	}
+
+	t.Run("nil response without error returns an IsError result", func(t *testing.T) {
+		g := NewWithT(t)
+		s := connect(t, func(context.Context, proto.Message) (proto.Message, error) { return nil, nil })
+		res := mcptest.Call(t, s, "t", map[string]any{"name": "x"})
+		g.Expect(res.IsError).To(BeTrue())
+		g.Expect(mcptest.Text(t, res)).To(ContainSubstring("no response"))
+	})
+
+	t.Run("panic in the handler returns an IsError result and the server keeps serving", func(t *testing.T) {
+		g := NewWithT(t)
+		calls := 0
+		s := connect(t, func(context.Context, proto.Message) (proto.Message, error) {
+			calls++
+			if calls == 1 {
+				panic("boom")
+			}
+			return &testdata.CreateItemResponse{Id: "ok"}, nil
+		})
+		res := mcptest.Call(t, s, "t", map[string]any{"name": "x"})
+		g.Expect(res.IsError).To(BeTrue())
+		g.Expect(mcptest.Text(t, res)).To(ContainSubstring("internal error"))
+
+		res2 := mcptest.Call(t, s, "t", map[string]any{"name": "x"})
+		g.Expect(res2.IsError).To(BeFalse())
 	})
 }
