@@ -66,7 +66,7 @@ func TestGoldenGeneration(t *testing.T) {
 	filesByPath := map[string]*descriptorpb.FileDescriptorProto{}
 	var collectDeps func(protoreflect.FileDescriptor)
 	collectDeps = func(fd protoreflect.FileDescriptor) {
-		p := string(fd.Path())
+		p := fd.Path()
 		if _, ok := filesByPath[p]; ok {
 			return
 		}
@@ -144,14 +144,8 @@ func loadSourceCodeInfo(g Gomega) map[string]*descriptorpb.SourceCodeInfo {
 }
 
 // testdataPath resolves a path relative to pkg/testdata/.
-// In Bazel, files are in runfiles; in go test, they're relative to the
-// test package directory.
+// go test runs in the package directory, so the path is relative to it.
 func testdataPath(rel string) string {
-	// Bazel runfiles path.
-	if runfiles := os.Getenv("TEST_SRCDIR"); runfiles != "" {
-		ws := os.Getenv("TEST_WORKSPACE")
-		return filepath.Join(runfiles, ws, "pkg/testdata", rel)
-	}
 	return filepath.Join("..", "testdata", rel)
 }
 

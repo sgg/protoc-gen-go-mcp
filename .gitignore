@@ -25,11 +25,9 @@ go.work.sum
 .env
 /.build
 
-# Bazel
-/bazel-*
-MODULE.bazel.lock
 /examples/basic/basic
 /examples/openai-compat/openai-compat
 /examples/dynamic/dynamic
 pkg/testdata/gen/go/buf/
 pkg/testdata/gen/go/mcp/
+/.bin/

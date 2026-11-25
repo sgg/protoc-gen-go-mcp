@@ -139,7 +139,7 @@ func TestHandleError_WrappedConnectErrorMessagePreservation(t *testing.T) {
 	//   "important context about the failure: internal: db timeout"
 	// but resp["message"] will just be "db timeout".
 	fullMessage := wrapped.Error()
-	if resp["message"] == fullMessage {
+	if resp["message"] == fullMessage { //nolint:staticcheck
 		// If this passes, the wrapper context IS preserved (unexpected)
 		t.Log("wrapper context preserved (good)")
 	} else if resp["message"] == "db timeout" {

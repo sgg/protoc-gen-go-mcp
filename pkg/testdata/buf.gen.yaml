@@ -18,10 +18,10 @@ managed:
 inputs:
   - directory: proto
 plugins:
-  - remote: buf.build/protocolbuffers/go
+  - local: ../../.bin/protoc-gen-go
     out: ./gen/go
     opt: paths=source_relative
-  - remote: buf.build/grpc/go:v1.5.1
+  - local: ../../.bin/protoc-gen-go-grpc
     out: ./gen/go
     opt:
     - paths=source_relative
