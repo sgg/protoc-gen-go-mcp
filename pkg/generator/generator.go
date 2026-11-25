@@ -54,7 +54,6 @@ import (
   "context"
   "encoding/json"
   "google.golang.org/protobuf/encoding/protojson"
-  "connectrpc.com/connect"
   grpc "google.golang.org/grpc"
   "github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 )
@@ -141,69 +140,6 @@ type {{$serviceName}}Client interface {
 }
 {{ end }}
 
-
-{{- range $serviceName, $methods := .Services }}
-// Connect{{$serviceName}}Client is compatible with the connectrpc-go client interface.
-type Connect{{$serviceName}}Client interface {
-  {{- range $methodName, $tool := $methods }}
-  {{$methodName}}(ctx context.Context, req *connect.Request[{{$tool.RequestType}}]) (*connect.Response[{{$tool.ResponseType}}], error)
-  {{- end }}
-}
-{{ end }}
-
-{{- range $key, $val := .Services }}
-// ForwardToConnect{{$key}}Client registers a connectrpc client, to forward MCP calls to it.
-func ForwardToConnect{{$key}}Client(s runtime.MCPServer, client Connect{{$key}}Client, opts ...runtime.Option) {
-  config := runtime.NewConfig()
-  for _, opt := range opts {
-    opt(config)
-  }
-
-  {{- range $tool_name, $tool_val := $val }}
-  {{$tool_name}}Tool := {{$key}}_{{$tool_name}}Tool
-  {{$tool_name}}Tool = runtime.ApplyConfig({{$tool_name}}Tool, config)
-
-  if config.ShouldRegister({{$tool_name}}Tool.Name) {
-  s.AddTool({{$tool_name}}Tool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-    var req {{$tool_val.RequestType}}
-
-    message := request.Arguments
-
-    // Extract extra properties if configured
-    for _, prop := range config.ExtraProperties {
-      if propVal, ok := message[prop.Name]; ok {
-        ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-      }
-    }
-
-    if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-      return runtime.NewToolResultError(err.Error()), nil
-    }
-
-    marshaled, err := json.Marshal(message)
-    if err != nil {
-      return nil, err
-    }
-
-    if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-      return nil, err
-    }
-
-    resp, err := client.{{$tool_name}}(ctx, connect.NewRequest(&req))
-    if err != nil {
-      return runtime.HandleError(err)
-    }
-
-    structured, err := runtime.EncodeMessage(resp.Msg)
-    if err != nil {
-      return nil, err
-    }
-    return runtime.NewToolResultJSON(structured), nil
-  })
-  }
-  {{- end }}
-}
-{{- end }}
 
 {{- range $key, $val := .Services }}
 // ForwardTo{{$key}}Client registers a gRPC client, to forward MCP calls to it.

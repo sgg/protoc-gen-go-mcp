@@ -55,8 +55,9 @@ var goldenProtoFiles = []string{
 //   - A FileDescriptorSet binary (gen/descriptors.binpb, produced by
 //     buf build) provides source_code_info so that method comments end up
 //     as tool descriptions in the generated code.
-func TestGoldenGeneration(t *testing.T) {
-	g := NewWithT(t)
+//
+// runGenerator re-runs the code generator in-process over goldenProtoFiles.
+func runGenerator(g Gomega) *pluginpb.CodeGeneratorResponse {
 
 	// Load source_code_info from the buf-built descriptor set.
 	srcInfoByPath := loadSourceCodeInfo(g)
@@ -114,6 +115,12 @@ func TestGoldenGeneration(t *testing.T) {
 	resp := plugin.Response()
 	g.Expect(resp.GetError()).To(BeEmpty())
 	g.Expect(resp.File).ToNot(BeEmpty(), "generator produced no output files")
+	return resp
+}
+
+func TestGoldenGeneration(t *testing.T) {
+	g := NewWithT(t)
+	resp := runGenerator(g)
 
 	// Compare each output file against its checked-in golden copy.
 	for _, rf := range resp.File {
@@ -170,4 +177,15 @@ func topoSort(files map[string]*descriptorpb.FileDescriptorProto) []*descriptorp
 		visit(path)
 	}
 	return sorted
+}
+
+// Connect is not supported by this fork: generated code must not mention it.
+func TestGeneratedCodeHasNoConnect(t *testing.T) {
+	g := NewWithT(t)
+	for _, rf := range runGenerator(g).File {
+		content := rf.GetContent()
+		g.Expect(content).ToNot(ContainSubstring("connectrpc.com/connect"), rf.GetName())
+		g.Expect(content).ToNot(ContainSubstring("ForwardToConnect"), rf.GetName())
+		g.Expect(content).ToNot(MatchRegexp(`Connect\w+Client`), rf.GetName())
+	}
 }
