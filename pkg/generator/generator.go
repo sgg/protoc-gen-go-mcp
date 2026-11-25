@@ -62,7 +62,7 @@ import (
 
 var (
 {{- range $key, $val := .Tools }}
-  {{$key}}Tool = {{ printf "%#v" $val }}
+  {{$key}}Tool = {{ toolLiteral $val }}
 {{- end }}
 )
 
@@ -262,6 +262,15 @@ func ForwardTo{{$key}}Client(s runtime.MCPServer, client {{$key}}Client, opts ..
 
 `
 
+// toolLiteral renders a runtime.Tool as a Go composite literal. It does not
+// use %#v because that prints Go-version-dependent type names (for example
+// jsontext.Value instead of json.RawMessage), which made generated output
+// depend on the toolchain that ran the generator.
+func toolLiteral(t runtime.Tool) string {
+	return fmt.Sprintf("runtime.Tool{Name: %q, Description: %q, RawInputSchema: json.RawMessage(%q), RawOutputSchema: json.RawMessage(%q)}",
+		t.Name, t.Description, string(t.RawInputSchema), string(t.RawOutputSchema))
+}
+
 type TplParams struct {
 	PackageName string
 	SourcePath  string
@@ -327,7 +336,7 @@ func (g *FileGenerator) Generate(packageSuffix string) {
 	}
 
 	fileTpl := fileTemplate
-	tpl, err := template.New("gen").Parse(fileTpl)
+	tpl, err := template.New("gen").Funcs(template.FuncMap{"toolLiteral": toolLiteral}).Parse(fileTpl)
 	if err != nil {
 		g.gen.Error(err)
 		return
