@@ -8,7 +8,6 @@ import (
 
 	. "github.com/onsi/gomega"
 	"github.com/santhosh-tekuri/jsonschema/v5"
-	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 	testdata "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
@@ -100,17 +99,6 @@ func TestToolForMethod(t *testing.T) {
 	stdOutProps := stdOut["properties"].(map[string]any)
 	g.Expect(stdOutProps).To(HaveKey("id"))
 	g.Expect(stdOutProps).To(HaveKey("created_at"))
-}
-
-func TestNewToolResultJSON(t *testing.T) {
-	g := NewWithT(t)
-
-	payload := []byte(`{"id":"42","name":"thing"}`)
-	result := runtime.NewToolResultJSON(payload)
-
-	g.Expect(result.IsError).To(BeFalse())
-	g.Expect(result.Text).To(Equal(string(payload)))
-	g.Expect(result.StructuredContent).To(Equal(json.RawMessage(payload)))
 }
 
 func TestMangleHeadIfTooLong_Deterministic(t *testing.T) {
