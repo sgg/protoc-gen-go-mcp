@@ -21,8 +21,7 @@ tools:
 # Generate proto code
 generate: tools
     cd proto && buf generate
-    cd pkg/testdata && buf generate buf.build/googleapis/googleapis
-    cd pkg/testdata && buf generate --include-imports --exclude-path buf/validate
+    cd pkg/testdata && buf generate --exclude-path buf/validate
     rm -rf pkg/testdata/gen/go/buf/
     rm -rf pkg/testdata/gen/go/mcp/
     cd pkg/testdata && buf build -o gen/descriptors.binpb --exclude-path buf/validate
