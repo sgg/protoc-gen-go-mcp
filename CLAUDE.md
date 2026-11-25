@@ -1,101 +1,54 @@
 # protoc-gen-go-mcp
 
-Protoc plugin + runtime library for generating MCP (Model Context Protocol) server handlers from gRPC service definitions.
+Protoc plugin and runtime library that generate MCP (Model Context Protocol) tool bindings from gRPC service definitions. Targets `modelcontextprotocol/go-sdk` only. Hard fork of redpanda-data/protoc-gen-go-mcp.
 
-## Build & Test
+## Build and test
 
 ```bash
-just build                # bazelisk build //...
-just test-unit            # bazelisk test //... (no API keys needed)
-just test                 # All tests including conformance/integration (needs API keys)
-just test-cover           # Tests with coverage report
-just generate             # Regenerate proto code + descriptor set
-just lint                 # Run golangci-lint
-just conformancetest      # Run conformance tests against LLM providers (needs API keys)
-just integrationtest      # Run all integration tests (needs API keys)
-just gazelle              # Sync BUILD files from go.mod
+just build       # go build ./...
+just test        # go test -race ./...
+just lint        # golangci-lint run
+just generate    # regenerate test protos, golden *.pb.mcp.go, descriptors.binpb
+just fmt         # gofumpt, excludes generated code
+cd conformancetest && go test ./...   # offline per-provider schema checks (nested module)
 ```
 
-## Architecture
+`just generate` needs buf and Go. Protoc plugins run locally and are pinned (`just tools` builds them into `.bin/`). CI fails if `just generate` leaves a diff.
+
+## Layout
 
 ```
-cmd/protoc-gen-go-mcp/     Entry point for protoc plugin
-pkg/gen/                    Core library (THE important package):
-  schema.go                 JSON schema generation from protoreflect descriptors
-  register.go               Dynamic MCP tool registration at runtime
-pkg/generator/              Protoc plugin: Go template output, delegates to pkg/gen
-pkg/runtime/                MCPServer interface, FixOpenAI, error handling, extra properties
-  server.go                 MCPServer interface + Tool/CallToolRequest/CallToolResult types
-  mark3labs/                Adapter: mark3labs/mcp-go -> runtime.MCPServer
-  gosdk/                    Adapter: modelcontextprotocol/go-sdk -> runtime.MCPServer
-pkg/testdata/               Proto files + generated code for testing
-conformancetest/            E2E tests against real LLM providers (Gemini, OpenAI, Anthropic)
+cmd/protoc-gen-go-mcp/   plugin entry point
+pkg/gen/                 descriptor-based library, independent of protoc
+  schema.go              JSON schema generation, tool name mangling
+  toolname.go            (mcp.v1.tool_name) option handling and validation
+  register.go            gen.RegisterService: dynamic registration from any ServiceDescriptor
+pkg/generator/           protoc plugin: Go template output, delegates to pkg/gen
+pkg/runtime/             used by generated and dynamic code
+  handle.go              Handle / HandleMessage: the one decode -> call -> encode path
+  transform.go           oneof discriminated-object codec (DecodeArguments, EncodeMessage)
+  status.go, result.go   error and result helpers
+  tool.go, extra_properties.go   Tool data type, Option/Config
+pkg/mcpv1/               generated Go for proto/mcp/v1/annotations.proto
+pkg/testdata/            test protos (proto/), generated code and descriptors.binpb (gen/)
+internal/mcptest/        in-memory go-sdk client/server for tests
+conformancetest/         nested module: schemas checked against provider rules
+examples/gosdk/          runnable static example
 ```
 
-### Two modes of operation
+## Design
 
-1. **Static (codegen)**: `protoc-gen-go-mcp` generates `*.pb.mcp.go` with pre-computed schemas
-2. **Dynamic (runtime)**: `gen.RegisterService()` creates MCP tools from any `protoreflect.ServiceDescriptor` at runtime - no codegen needed. This is the proxy/gateway mode.
+- Generated code takes `*mcp.Server` and registers tools with the low-level `Server.AddTool`. go-sdk does not validate arguments for that API and panics on a missing or non-object top-level schema, so schemas are always forced to `"type":"object"`.
+- All per-call logic lives in `runtime.HandleMessage`; generated handlers are one-line calls to `runtime.Handle`. Change behavior there, not in the template.
+- Argument problems and handler errors are `IsError` tool results (`runtime.ErrorResult`, `runtime.StatusResult`), not protocol errors, so the model can self-correct. Error text is JSON `{code, message, details}`.
+- Oneofs are nested discriminated objects (`which` + member), rewritten by `runtime.DecodeArguments` before protojson. Providers reject top-level `anyOf`.
+- Tool names: `(mcp.v1.tool_name)` if set and valid, else full proto name with `.` -> `_`, hash-mangled to 64 chars. The `mcp.v1.tool_name` option (field 58800) must stay compatible with upstream.
+- Golden test re-runs the generator in-process against compiled descriptors; no shell or buf at test time.
 
-## Key APIs
+## Workflow
 
-### Creating an MCP server (pick your library)
-```go
-// Official go-sdk
-raw, s := gosdk.NewServer("name", "1.0")    // s is runtime.MCPServer
-raw.Run(ctx, &mcp.StdioTransport{})
+1. Edit protos or generator code.
+2. `just generate`.
+3. `just test` and `just lint`.
 
-// mark3labs/mcp-go
-raw, s := mark3labs.NewServer("name", "1.0") // s is runtime.MCPServer
-server.ServeStdio(raw)
-```
-
-### Static registration (from generated code)
-```go
-testdatamcp.RegisterTestServiceHandler(s, myServiceImpl)
-testdatamcp.RegisterTestServiceHandlerOpenAI(s, myServiceImpl)
-```
-
-### Dynamic registration (runtime, no codegen)
-```go
-gen.RegisterService(s, serviceDescriptor, handler, gen.RegisterServiceOptions{
-    Provider:   runtime.LLMProviderOpenAI,
-    NewMessage: func(md protoreflect.MessageDescriptor) proto.Message { ... },
-})
-```
-
-### Schema generation (library use)
-```go
-schema := gen.MessageSchema(msgDescriptor, gen.SchemaOptions{OpenAICompat: true})
-standard, openAI := gen.ToolForMethod(methodDescriptor, "description")
-```
-
-## Key Design Decisions
-
-- Two schema modes: standard MCP and OpenAI-compatible (`gen.SchemaOptions`)
-- OpenAI mode: maps -> arrays of KV pairs, all fields required, additionalProperties: false
-- Well-known types (Struct, Value, ListValue) become JSON strings in OpenAI mode
-- Tool names > 64 chars get hash-mangled (Claude desktop limit)
-- `pkg/gen` is fully independent of protoc - works with any protoreflect descriptor
-- Generated code and runtime are MCP-library-agnostic via runtime.MCPServer interface
-- Adapter packages (runtime/mark3labs, runtime/gosdk) bridge to concrete MCP libraries
-- Golden test re-runs generator in-process from compiled descriptors, no shell/buf at test time
-
-## Testing
-
-- Unit tests: `go test ./pkg/...` (with -race, always)
-- Conformance tests: `go test ./conformancetest/` (needs API keys, tests skip if missing)
-- Golden test: in-process generator re-run vs checked-in `gen/go/*.pb.mcp.go`
-- Edge case protos: `pkg/testdata/proto/testdata/edge_cases.proto`
-- Fuzz tests: `pkg/runtime/fix_fuzz_test.go`, `pkg/gen/schema_fuzz_test.go`
-
-## Proto Generation
-
-Uses `buf`. Test protos in `pkg/testdata/proto/`.
-After changing protos: `just generate`.
-
-## Development workflow
-
-1. Edit proto or generator code
-2. `just generate` (regenerates test proto Go code + descriptor set)
-3. `just test-unit` (runs unit tests, including golden comparison)
+Existing files keep their original Apache-2.0 headers; new files don't need one.

@@ -1,363 +1,140 @@
-# `protoc-gen-go-mcp`
+# protoc-gen-go-mcp
 
-[![Test](https://github.com/sgg/protoc-gen-go-mcp/actions/workflows/test.yml/badge.svg)](https://github.com/sgg/protoc-gen-go-mcp/actions/workflows/test.yml)
-[![Go Report Card](https://goreportcard.com/badge/github.com/sgg/protoc-gen-go-mcp)](https://goreportcard.com/report/github.com/sgg/protoc-gen-go-mcp)
-[![codecov](https://codecov.io/gh/sgg/protoc-gen-go-mcp/branch/main/graph/badge.svg)](https://codecov.io/gh/sgg/protoc-gen-go-mcp)
+A [Protocol Buffers](https://protobuf.dev) compiler plugin that generates [Model Context Protocol (MCP)](https://modelcontextprotocol.io) tool bindings for your gRPC services. It targets the official [modelcontextprotocol/go-sdk](https://github.com/modelcontextprotocol/go-sdk).
 
-**`protoc-gen-go-mcp`** is a [Protocol Buffers](https://protobuf.dev) compiler plugin that generates [Model Context Protocol (MCP)](https://modelcontextprotocol.io) servers for your `gRPC` or `ConnectRPC` APIs.
+For each protobuf service it generates a `*.pb.mcp.go` file. Every unary RPC becomes an MCP tool whose input and output JSON Schemas come from the proto messages, so the model sees the schema, not your proto definitions. Generated handlers call either your gRPC server implementation in-process or a gRPC client, with no boilerplate.
 
-It generates `*.pb.mcp.go` files for each protobuf service, enabling you to delegate handlers directly to gRPC servers or clients. Under the hood, MCP uses JSON Schema for tool inputs -- `protoc-gen-go-mcp` auto-generates these schemas from your method input descriptors.
-
-Generated code is **MCP-library-agnostic**: pick [modelcontextprotocol/go-sdk](https://github.com/modelcontextprotocol/go-sdk) (the official SDK) or [mark3labs/mcp-go](https://github.com/mark3labs/mcp-go) at server creation time through a thin adapter -- no regeneration needed.
-
-## Features
-
-- Auto-generates MCP handlers from your `.proto` services
-- Outputs JSON Schema for method inputs
-- Wire up to gRPC or ConnectRPC servers/clients
-- Easy integration with [`buf`](https://buf.build)
-- Runtime LLM provider selection -- standard MCP or OpenAI-compatible schemas
-- MCP library agnostic -- official go-sdk and mark3labs/mcp-go both supported
+> [!IMPORTANT]
+> This is an opinionated fork of [redpanda-data/protoc-gen-go-mcp](https://github.com/redpanda-data/protoc-gen-go-mcp)
 
 ## Usage
 
 ### Generate code
 
-Add entry to your `buf.gen.yaml`:
-```
-...
+Add the plugin to `buf.gen.yaml` next to the standard Go and gRPC plugins:
+
+```yaml
 plugins:
-  - local:
-      - go
-      - run
-      - github.com/sgg/protoc-gen-go-mcp/cmd/protoc-gen-go-mcp@latest
+  - local: ["go", "run", "github.com/sgg/protoc-gen-go-mcp/cmd/protoc-gen-go-mcp@latest"]
     out: ./gen/go
     opt: paths=source_relative
 ```
 
-You need to generate the standard `*.pb.go` files as well. `protoc-gen-go-mcp` by defaults uses a separate subfolder `{$servicename}mcp`, and imports the `*pb.go` files -- similar to connectrpc-go.
-
-After running `buf generate`, you will see a new folder for each package with protobuf Service definitions:
+Generated code goes in a sub-package named `<package>mcp` (change it with the `package_suffix` option), and imports your `*.pb.go` package:
 
 ```
-tree pkg/testdata/gen/
-gen
-  go
-    testdata
-      test_service.pb.go
-      testdataconnect/
-        test_service.connect.go
-      testdatamcp/
-        test_service.pb.mcp.go
+gen/go/testdata/
+  test_service.pb.go
+  testdatamcp/
+    test_service.pb.mcp.go
 ```
 
-### Setting up the MCP server
-
-Generated code programs against the `runtime.MCPServer` interface. You choose the backing MCP library by importing the corresponding adapter package.
-
-#### With the official go-sdk (recommended)
+### Serve tools
 
 ```go
-import (
-    "github.com/modelcontextprotocol/go-sdk/mcp"
-    "github.com/sgg/protoc-gen-go-mcp/pkg/runtime/gosdk"
-)
+s := mcp.NewServer(&mcp.Implementation{Name: "my-server", Version: "1.0.0"}, nil)
 
-// Create server -- raw is *mcp.Server for transport, s is runtime.MCPServer for tools.
-raw, s := gosdk.NewServer("my-server", "1.0.0")
+// In-process: your gRPC server implementation handles the calls.
+testdatamcp.RegisterTestServiceHandler(s, &myServiceImpl)
 
-testdatamcp.RegisterTestServiceHandler(s, &srv)
+// Or forward every tool call to a gRPC client.
+testdatamcp.ForwardToTestServiceClient(s, myGRPCClient)
 
-// Serve over stdio
-raw.Run(ctx, &mcp.StdioTransport{})
+err := s.Run(ctx, &mcp.StdioTransport{})
 ```
 
-#### With mark3labs/mcp-go
+`examples/gosdk` is a runnable version.
 
-```go
-import (
-    "github.com/mark3labs/mcp-go/server"
-    "github.com/sgg/protoc-gen-go-mcp/pkg/runtime/mark3labs"
-)
+### Options
 
-// Create server -- raw is *server.MCPServer for transport, s is runtime.MCPServer for tools.
-raw, s := mark3labs.NewServer("my-server", "1.0.0")
+Both functions take `runtime.Option`s:
 
-testdatamcp.RegisterTestServiceHandler(s, &srv)
+- `runtime.WithNamePrefix("postgres")` registers tools as `postgres_<name>`, so the same service can be registered several times.
+- `runtime.WithToolFilter(func(name string) bool)` registers only tools the function accepts. It sees the final name, after the prefix.
+- `runtime.WithExtraProperties(runtime.ExtraProperty{Name: "base_url", Description: "...", Required: true, ContextKey: myKey{}})` adds string properties to every tool's schema. Their values are put in the handler's `context.Context` under `ContextKey` and removed from the arguments before the request is decoded, so a name that matches a proto field does not reach the request.
 
-// Serve over stdio
-server.ServeStdio(raw)
-```
+### Tool names
 
-### Wiring up handlers
+By default a tool is named after the method's full proto name with dots replaced by underscores (`testdata_TestService_CreateItem`). Names longer than 64 characters, the strictest LLM provider limit, are shortened to a 10-character hash prefix plus the tail of the name. The prefix always starts with a letter.
 
-Example for in-process registration:
-
-```go
-srv := testServer{} // your gRPC implementation
-
-// Register all RPC methods as tools on the MCP server
-testdatamcp.RegisterTestServiceHandler(s, &srv)
-```
-
-Each RPC method in your protobuf service becomes an MCP tool.
-
-### Runtime LLM Provider Selection
-
-You can choose LLM compatibility at runtime without regenerating code:
-
-```go
-// Option 1: Use convenience function with runtime provider selection
-testdatamcp.RegisterTestServiceHandlerWithProvider(s, &srv, runtime.LLMProviderOpenAI)
-
-// Option 2: Register specific handlers directly
-testdatamcp.RegisterTestServiceHandler(s, &srv)        // Standard MCP
-testdatamcp.RegisterTestServiceHandlerOpenAI(s, &srv)  // OpenAI-compatible
-```
-
-### Wiring up with grpc and connectrpc client
-
-Forward MCP tool calls directly to gRPC clients:
-
-```go
-testdatamcp.ForwardToTestServiceClient(s, myGrpcClient)
-```
-
-Same for connectrpc:
-
-```go
-testdatamcp.ForwardToConnectTestServiceClient(s, myConnectClient)
-```
-
-This directly connects the MCP handler to the client, requiring zero boilerplate.
-
-### Extra properties
-
-It's possible to add extra properties to MCP tools, that are not in the proto. These are written into context.
-
-
-```go
-// Enable URL override with custom field name and description
-option := runtime.WithExtraProperties(
-    runtime.ExtraProperty{
-        Name:        "base_url",
-        Description: "Base URL for the API",
-        Required:    true,
-        ContextKey:  MyURLOverrideKey{},
-    },
-)
-
-// Use with any generated function
-testdatamcp.RegisterTestServiceHandler(s, &srv, option)
-testdatamcp.ForwardToTestServiceClient(s, client, option)
-```
-
-### Tool name prefixing
-
-When registering the same service multiple times (e.g. separate database instances), use `WithNamePrefix` to namespace tools:
-
-```go
-sqlv1mcp.RegisterSQLServiceHandler(s, postgresHandler, runtime.WithNamePrefix("postgres"))
-sqlv1mcp.RegisterSQLServiceHandler(s, clickhouseHandler, runtime.WithNamePrefix("clickhouse"))
-// Tools: postgres_SQLService_Query, clickhouse_SQLService_Query, ...
-```
-
-### Tool naming
-
-By default a tool is named after the method's full proto name with dots replaced by underscores (`redpanda_mcps_sql_v1_SQLService_Query`). Names longer than 64 characters — the strictest provider limit — are truncated: a 10-character hash of the full name plus as much of the tail (the most specific part) as fits. The hash is forced to start with a letter because Gemini rejects function names that start with a digit.
-
-To publish a method under a stable, human-chosen name instead, set the `(mcp.v1.tool_name)` method option:
+To publish a method under a stable name, set the `(mcp.v1.tool_name)` option (`proto/mcp/v1/annotations.proto`):
 
 ```proto
 import "mcp/v1/annotations.proto";
 
-rpc GetEquityResearchReport(GetEquityResearchReportRequest) returns (GetEquityResearchReportResponse) {
+rpc GetEquityResearchReport(Request) returns (Response) {
   option (mcp.v1.tool_name) = "get_equity_research_report";
 }
 ```
 
-The value must match `^[a-z_][a-z0-9_-]{0,63}$` — lowercase snake/kebab case within every provider's function-name rules; lowercase guarantees configured names pass untouched through consumers' de-mangling heuristics (they key on the UpperCamel `Service_` segment of derived names). Code generation fails on an invalid value and on duplicate tool names within a service (one service is one MCP server registration — different services may legitimately reuse a name). The dynamic registration path (`gen.RegisterService`) applies the same option; an invalid or colliding configured name there falls back to the derived name so a tool is never silently dropped.
+The value must match `^[a-z_][a-z0-9_-]{0,63}$`. Generation fails on an invalid value and on a duplicate name within one service.
 
-## Migrating from mark3labs-only (pre-v0.2)
+### Dynamic registration
 
-Generated code no longer imports `mark3labs/mcp-go` directly. It programs against the `runtime.MCPServer` interface, and you pick the MCP library via an adapter package.
-
-### 1. Server creation
+`gen.RegisterService` registers any `protoreflect.ServiceDescriptor` at runtime, with no generated code (a gateway or proxy that only has a descriptor set):
 
 ```go
-// Before
-s := server.NewMCPServer("name", "1.0", server.WithToolCapabilities(true))
-
-// After -- mark3labs
-raw, s := mark3labs.NewServer("name", "1.0", server.WithToolCapabilities(true))
-// raw is *server.MCPServer for transport (ServeStdio, NewStreamableHTTPServer, etc.)
-// s is runtime.MCPServer for tool registration
-
-// After -- official go-sdk
-raw, s := gosdk.NewServer("name", "1.0")
+gen.RegisterService(s, serviceDescriptor, func(ctx context.Context, m protoreflect.MethodDescriptor, req proto.Message) (proto.Message, error) {
+    // forward to your backend
+}, gen.RegisterServiceOptions{})
 ```
 
-### 2. Tool registration
+Messages are `dynamicpb` unless you supply `NewMessage`.
 
-Generated `Register*Handler` functions now take `runtime.MCPServer` instead of `*server.MCPServer`. Just pass `s` from step 1.
+## Errors
 
-If you were calling `s.AddTool()` manually with mark3labs types to do name prefixing, delete that code and use `WithNamePrefix`:
+When a handler or forwarded client returns an error, the tool result has `isError: true` and its text is JSON:
 
-```go
-// Before: 60 lines of manual register.go per service
-sql.RegisterTools(s, "postgres", handler) // custom wrapper around s.AddTool(mcp.Tool, ...)
-
-// After: one line
-sqlv1mcp.RegisterSQLServiceHandler(s, handler, runtime.WithNamePrefix("postgres"))
+```json
+{"code": "NOT_FOUND", "message": "no such item", "details": [{"@type": "type.googleapis.com/google.rpc.BadRequest", "...": "..."}]}
 ```
 
-### 3. HandleError return type
+`code` is the `google.rpc.Code` name (`UNKNOWN` when the error carries no gRPC status). `message` keeps the full text of wrapped errors. `details` holds each status detail as protojson, or just its `@type` when the type is not linked into the binary. Problems with the call arguments (not a JSON object, wrong types, a malformed oneof) are also error results, so the model can correct itself.
 
-`runtime.HandleError()` now returns `*runtime.CallToolResult` instead of `*mcp.CallToolResult`. If you call it from custom handlers, update the return type.
+## Proto to JSON Schema
 
-### 4. Transport
-
-Transport setup is unchanged -- use the raw server from step 1:
-
-```go
-// mark3labs stdio
-server.ServeStdio(raw)
-
-// mark3labs streamable HTTP
-mcpserver.NewStreamableHTTPServer(raw)
-
-// go-sdk stdio
-raw.Run(ctx, &mcp.StdioTransport{})
-```
-
-## LLM Provider Compatibility
-
-The generator creates both standard MCP and OpenAI-compatible handlers automatically. Choose which to use at runtime.
-
-### Standard MCP
-- Full JSON Schema support (additionalProperties, anyOf, oneOf)
-- Maps represented as JSON objects
-- Well-known types use native JSON representations
-
-### OpenAI Compatible
-- Restricted JSON Schema (no additionalProperties, anyOf, oneOf)
-- Maps converted to arrays of key-value pairs
-- Well-known types (Struct, Value, ListValue) encoded as JSON strings
-- All fields marked as required with nullable unions
-
-## Development & Testing
-
-### Commands
-
-All commands use [just](https://github.com/casey/just):
-
-```bash
-just build                # Build everything (Bazel)
-just test-unit            # Unit + golden tests (no API keys needed)
-just test                 # All tests including conformance/integration (needs API keys)
-just test-cover           # Tests with coverage report
-just generate             # Regenerate proto code + descriptor set
-just lint                 # Run golangci-lint
-just fmt                  # Format code
-just install              # Install binary to GOPATH/bin
-just gazelle              # Sync BUILD files from go.mod
-
-# View all available commands
-just --list
-```
-
-### Development Workflow
-
-```bash
-# 1. Edit proto or generator code
-# 2. Regenerate
-just generate
-# 3. Run tests
-just test-unit
-```
-
-### Golden File Testing
-
-The generator uses golden file testing to ensure output consistency. Tests re-run the generator in-process from compiled descriptors and compare against checked-in `*.pb.mcp.go` files.
-
-**To add new tests:** Drop a `.proto` file in `pkg/testdata/proto/testdata/` and run `just generate`. The golden test automatically discovers all generated files and compares them.
-
-## Proto-to-JSON Schema mapping
-
-The plugin maps protobuf types to JSON Schema. Understanding these mappings matters because LLMs see the schema, not your proto definitions.
-
-### Scalar types
-
-| Proto type | JSON Schema type | Notes |
-|---|---|---|
-| `double`, `float` | `number` | |
-| `int32`, `uint32`, `sint32`, `fixed32`, `sfixed32` | `integer` | |
-| `int64`, `uint64`, `sint64`, `fixed64`, `sfixed64` | `string` | JSON cannot represent 64-bit integers precisely |
-| `bool` | `boolean` | |
-| `string` | `string` | |
-| `bytes` | `string` | `contentEncoding: base64` |
-| `enum` | `string` | `enum` array with all value names |
-
-### Messages and maps
-
-Nested messages become nested `object` schemas. Maps depend on the mode:
-
-**Standard mode:** `map<K, V>` becomes a JSON object with `propertyNames` constraints (e.g., `pattern` for int keys, `enum` for bool keys).
-
-**OpenAI mode:** `map<K, V>` becomes an array of `{key, value}` objects. Key constraints (patterns, enums) are preserved on the `key` field. At runtime, `FixOpenAI` converts these arrays back to objects before proto unmarshaling.
-
-### Well-known types
-
-| Proto type | Standard schema | OpenAI schema |
-|---|---|---|
-| `google.protobuf.Timestamp` | `string` with `format: date-time` | Same |
-| `google.protobuf.Duration` | `string` with duration pattern | Same |
-| `google.protobuf.Struct` | `object` with `additionalProperties: true` | `string` (JSON-encoded) |
-| `google.protobuf.Value` | any (no type constraint) | `string` (JSON-encoded) |
-| `google.protobuf.ListValue` | `array` | `string` (JSON-encoded) |
-| `google.protobuf.FieldMask` | `string` | Same |
-| `google.protobuf.Any` | `object` with `@type` + `value` | Same, with `additionalProperties: false` |
-| Wrapper types (`StringValue`, etc.) | nullable scalar (e.g., `["string", "null"]`) | Same |
-
-In OpenAI mode, `FixOpenAI` handles the reverse transformation at runtime: JSON-encoded strings are parsed back, wrapper objects `{"value": X}` are unwrapped to `X`, and map arrays are converted to objects.
-
-### Oneof fields
-
-**Standard mode:** Uses JSON Schema `anyOf` with one entry per oneof group. Each entry specifies one allowed alternative.
-
-**OpenAI mode:** Oneof fields are flattened into nullable fields (e.g., `type: ["string", "null"]`) with a description noting the oneof constraint. At runtime, `FixOpenAI` strips null oneof alternatives and keeps only the first non-null field per group.
-
-### Validation constraints
-
-[buf.validate](https://buf.build/bufbuild/protovalidate) annotations are mapped to JSON Schema keywords:
-
-| Validation | JSON Schema |
+| Proto | JSON Schema |
 |---|---|
-| `string.uuid` | `format: uuid` |
-| `string.email` | `format: email` |
-| `string.pattern` | `pattern` |
-| `string.min_len/max_len` | `minLength/maxLength` |
-| `int32.gte/lte` | `minimum/maximum` |
-| `int32.gt/lt` | `minimum+1 / maximum-1` |
-| `float.gt/lt` | `exclusiveMinimum/exclusiveMaximum` |
-| `double.gte/lte` | `minimum/maximum` |
+| `double`, `float` | `number` |
+| 32-bit integers | `integer` |
+| 64-bit integers | `string` (JSON cannot hold them exactly) |
+| `bool`, `string` | `boolean`, `string` |
+| `bytes` | `string`, base64 |
+| `enum` | `string` with the value names |
+| `map<K, V>` | `object` whose values follow the value schema |
+| nested message | nested `object` |
+| `Timestamp`, `Duration` | `string` (date-time, duration pattern) |
+| `Struct`, `Value`, `ListValue` | `object`, any value, `array` |
+| `Any` | `object` with `@type` and `value` |
+| wrapper types | nullable scalar |
 
-### Recursive messages
+A `oneof` is a nested object keyed by the oneof name. Its `which` property names the chosen field, in an enum, and only that field is set. The wrapper is rewritten into the protojson shape before decoding, and responses are wrapped the same way. This keeps the top-level schema a plain `object`, because providers reject a top-level `anyOf`.
 
-Self-referencing and mutually recursive messages (e.g., tree nodes, linked lists) are supported. The schema expands up to 3 levels deep with full field detail. Beyond that, recursive fields become `{"type": "string", "description": "JSON-encoded TreeNode. Provide a JSON object as a string."}` -- the same pattern used for `Struct`/`Value`/`ListValue` in OpenAI mode.
+Fields with `(google.api.field_behavior) = REQUIRED` are listed in `required`. [buf.validate](https://buf.build/bufbuild/protovalidate) string, numeric and format rules become the matching JSON Schema keywords (`format`, `pattern`, `minLength`, `minimum`, ...).
 
-At runtime, `FixOpenAI` parses these string-encoded fields back into JSON objects before proto unmarshaling. The actual data can nest arbitrarily deep -- the depth limit only applies to the schema the LLM sees, not to what it can send.
+Self-referencing messages expand 3 levels deep. Beyond that a field becomes a string holding a JSON-encoded object, which the runtime parses back before decoding.
 
-### Tool name mangling
-
-If the fully qualified RPC name (dots replaced with underscores) exceeds 64 characters, the name is truncated: the head is replaced with a 10-character SHA-256 hash prefix, preserving the tail (the most specific part, typically `ServiceName_MethodName`). The 64-char limit exists because Claude desktop enforces it.
+A method's leading proto comment becomes the tool description.
 
 ## Limitations
 
-- No interceptor support (yet). Registering with a gRPC server bypasses interceptors.
-- Recursive message schemas lose field-level detail beyond 3 levels of nesting (see above). The LLM must encode deeper levels as JSON strings.
-- Extra properties added via `WithExtraProperties` must not collide with proto field names. If they do, the extra property value will be extracted into context but will also leak into the proto message.
+- Only unary RPCs become tools. Streaming methods are skipped.
+- Interceptors are bypassed when you register a service implementation directly.
+- A oneof member named `which` is rejected at generation time because it collides with the discriminator.
+- Recursive messages lose field-level detail beyond 3 levels.
 
-## Feedback
+## Development
 
-We'd love feedback, bug reports, or PRs! Join the discussion and help shape the future of Go and Protobuf MCP tooling.
+Needs Go, [buf](https://buf.build), [just](https://github.com/casey/just) and [golangci-lint](https://golangci-lint.run).
+
+```bash
+just build      # go build ./...
+just test       # go test -race ./...
+just lint       # golangci-lint run
+just generate   # regenerate test protos, golden *.pb.mcp.go files and descriptors.binpb
+just fmt        # gofumpt (excludes generated code)
+```
+
+Schema checks against the OpenAI, Anthropic and Google tool-schema rules live in a separate module: `cd conformancetest && go test ./...`.
+
+The golden test (`pkg/generator/golden_test.go`) re-runs the generator in-process and compares it with the checked-in `*.pb.mcp.go` files. To cover a new case, add a `.proto` under `pkg/testdata/proto/testdata/`, add it to `goldenProtoFiles`, and run `just generate`.
