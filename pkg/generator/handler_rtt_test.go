@@ -27,13 +27,13 @@ import (
 
 	. "github.com/onsi/gomega"
 	"github.com/sgg/protoc-gen-go-mcp/pkg/gen"
-	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime/gosdk"
 	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime/mark3labs"
 	testdata "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
 	testdatamcp "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata/testdatamcp"
 
 	"github.com/mark3labs/mcp-go/server"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/sgg/protoc-gen-go-mcp/internal/mcptest"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
@@ -76,81 +76,45 @@ func firstTextContent(t *testing.T, result map[string]any) string {
 	return text
 }
 
-func TestRTT_Mark3labs_OneofWrapper(t *testing.T) {
+func TestRTT_GoSDK_OneofWrapper(t *testing.T) {
 	g := NewWithT(t)
 	srv := &fullTestServer{}
-	raw, adapter := mark3labs.NewServer("t", "1")
-	testdatamcp.RegisterTestServiceHandler(adapter, srv)
+	s := mcptest.Connect(t, func(m *mcp.Server) {
+		testdatamcp.RegisterTestServiceHandler(m, srv)
+	})
 
 	t.Run("happy discriminated wrapper", func(t *testing.T) {
-		callMark3labs(t, raw, "testdata_TestService_CreateItem", map[string]any{
+		res := mcptest.Call(t, s, "testdata_TestService_CreateItem", map[string]any{
 			"name":      "Widget",
 			"item_type": map[string]any{"which": "product", "product": map[string]any{"price": 9.99, "quantity": 5}},
 		})
+		g.Expect(res.IsError).To(BeFalse())
 		g.Expect(srv.lastCreateReq.GetProduct()).ToNot(BeNil())
 		g.Expect(srv.lastCreateReq.GetProduct().GetPrice()).To(Equal(9.99))
+		g.Expect(srv.lastCreateReq.GetProduct().GetQuantity()).To(Equal(int32(5)))
 	})
 
-	t.Run("OpenAI-strict shape with null siblings", func(t *testing.T) {
-		// OpenAI strict sends every member; unused ones null.
-		callMark3labs(t, raw, "testdata_TestService_CreateItem", map[string]any{
+	t.Run("strict shape with null siblings", func(t *testing.T) {
+		// Strict clients send every member; unused ones null.
+		res := mcptest.Call(t, s, "testdata_TestService_CreateItem", map[string]any{
 			"name":        "W2",
 			"description": nil,
 			"item_type":   map[string]any{"which": "service", "product": nil, "service": map[string]any{"duration": "1h", "recurring": true}},
 		})
+		g.Expect(res.IsError).To(BeFalse())
 		g.Expect(srv.lastCreateReq.GetService()).ToNot(BeNil())
 		g.Expect(srv.lastCreateReq.GetService().GetDuration()).To(Equal("1h"))
 	})
 
 	t.Run("malformed oneof returns IsError result, not transport error", func(t *testing.T) {
-		result := callMark3labs(t, raw, "testdata_TestService_CreateItem", map[string]any{
+		res := mcptest.Call(t, s, "testdata_TestService_CreateItem", map[string]any{
 			"name":      "bad",
 			"item_type": map[string]any{"which": "product", "product": nil, "service": map[string]any{"duration": "1h"}},
 		})
-		g.Expect(result["isError"]).To(Equal(true))
+		g.Expect(res.IsError).To(BeTrue())
 		// The message must name the fix so the model can self-correct.
-		content, _ := json.Marshal(result["content"])
-		g.Expect(string(content)).To(ContainSubstring("product"))
+		g.Expect(mcptest.Text(t, res)).To(ContainSubstring("product"))
 	})
-}
-
-func TestRTT_GoSDK_OneofWrapper(t *testing.T) {
-	g := NewWithT(t)
-	srv := &fullTestServer{}
-	rawSrv, adapter := gosdk.NewServer("t", "1")
-	testdatamcp.RegisterTestServiceHandler(adapter, srv)
-
-	ctx := context.Background()
-	clientT, serverT := mcp.NewInMemoryTransports()
-	go func() { _ = rawSrv.Run(ctx, serverT) }()
-
-	client := mcp.NewClient(&mcp.Implementation{Name: "c", Version: "1"}, nil)
-	session, err := client.Connect(ctx, clientT, nil)
-	g.Expect(err).ToNot(HaveOccurred())
-	defer session.Close()
-
-	res, err := session.CallTool(ctx, &mcp.CallToolParams{
-		Name: "testdata_TestService_CreateItem",
-		Arguments: map[string]any{
-			"name":      "Gadget",
-			"item_type": map[string]any{"which": "product", "product": map[string]any{"price": 1.5, "quantity": 2}},
-		},
-	})
-	g.Expect(err).ToNot(HaveOccurred())
-	g.Expect(res.IsError).To(BeFalse())
-	g.Expect(srv.lastCreateReq.GetProduct()).ToNot(BeNil())
-	g.Expect(srv.lastCreateReq.GetProduct().GetQuantity()).To(Equal(int32(2)))
-
-	// Malformed -> IsError result (one-turn self-correction), not a transport error.
-	res2, err := session.CallTool(ctx, &mcp.CallToolParams{
-		Name: "testdata_TestService_CreateItem",
-		Arguments: map[string]any{
-			"name":      "bad",
-			"item_type": map[string]any{"which": "service", "product": map[string]any{"price": 1}},
-		},
-	})
-	g.Expect(err).ToNot(HaveOccurred())
-	g.Expect(res2.IsError).To(BeTrue())
 }
 
 // TestRTT_DynamicPath drives gen.RegisterService (dynamicpb) end to end: an input

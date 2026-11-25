@@ -2,11 +2,11 @@ package generator
 
 import (
 	"context"
-	"encoding/json"
 	"testing"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	. "github.com/onsi/gomega"
-	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime/mark3labs"
+	"github.com/sgg/protoc-gen-go-mcp/internal/mcptest"
 	testdata "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
 	testdatamcp "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata/testdatamcp"
 )
@@ -39,25 +39,16 @@ func (s *fullTestServer) TestValidation(_ context.Context, _ *testdata.TestValid
 func TestGeneratedHandlerE2E(t *testing.T) {
 	g := NewWithT(t)
 	srv := &fullTestServer{}
-	raw, adapter := mark3labs.NewServer("test", "1.0")
+	s := mcptest.Connect(t, func(m *mcp.Server) {
+		testdatamcp.RegisterTestServiceHandler(m, srv)
+	})
 
-	testdatamcp.RegisterTestServiceHandler(adapter, srv)
-
-	ctx := context.Background()
-	result := raw.HandleMessage(ctx, json.RawMessage(`{
-		"jsonrpc": "2.0",
-		"id": 1,
-		"method": "tools/call",
-		"params": {
-			"name": "testdata_TestService_CreateItem",
-			"arguments": {
-				"name": "Widget",
-				"labels": {"env": "prod"},
-				"tags": ["sale"]
-			}
-		}
-	}`))
-	g.Expect(result).ToNot(BeNil())
+	res := mcptest.Call(t, s, "testdata_TestService_CreateItem", map[string]any{
+		"name":   "Widget",
+		"labels": map[string]any{"env": "prod"},
+		"tags":   []string{"sale"},
+	})
+	g.Expect(res.IsError).To(BeFalse())
 	g.Expect(srv.lastCreateReq).ToNot(BeNil())
 	g.Expect(srv.lastCreateReq.Name).To(Equal("Widget"))
 	g.Expect(srv.lastCreateReq.Labels).To(HaveKeyWithValue("env", "prod"))

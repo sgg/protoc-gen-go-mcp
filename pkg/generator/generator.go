@@ -52,9 +52,9 @@ package {{ .GoPackage }}
 
 import (
   "context"
-  "encoding/json"
-  "google.golang.org/protobuf/encoding/protojson"
   grpc "google.golang.org/grpc"
+  "github.com/modelcontextprotocol/go-sdk/mcp"
+  "encoding/json"
   "github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 )
 
@@ -76,56 +76,16 @@ type {{$serviceName}}Server interface {
 
 {{- range $key, $val := .Services }}
 // Register{{$key}}Handler registers standard MCP handlers for {{$key}}
-func Register{{$key}}Handler(s runtime.MCPServer, srv {{$key}}Server, opts ...runtime.Option) {
+func Register{{$key}}Handler(s *mcp.Server, srv {{$key}}Server, opts ...runtime.Option) {
   config := runtime.NewConfig()
   for _, opt := range opts {
     opt(config)
   }
 
   {{- range $tool_name, $tool_val := $val }}
-  {{$tool_name}}Tool := {{$key}}_{{$tool_name}}Tool
-  {{$tool_name}}Tool = runtime.ApplyConfig({{$tool_name}}Tool, config)
-
+  {{$tool_name}}Tool := runtime.ApplyConfig({{$key}}_{{$tool_name}}Tool, config)
   if config.ShouldRegister({{$tool_name}}Tool.Name) {
-  s.AddTool({{$tool_name}}Tool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-    var req {{$tool_val.RequestType}}
-
-    message := request.Arguments
-
-    // Extract extra properties if configured
-    for _, prop := range config.ExtraProperties {
-      if propVal, ok := message[prop.Name]; ok {
-        ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-      }
-    }
-
-    // Rewrite oneof discriminated wrappers and recursion placeholders into the
-    // protojson-native shape. Errors are model-readable for self-correction.
-    if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-      return runtime.NewToolResultError(err.Error()), nil
-    }
-
-    marshaled, err := json.Marshal(message)
-    if err != nil {
-      return nil, err
-    }
-
-    if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-      return nil, err
-    }
-
-    resp, err := srv.{{$tool_name}}(ctx, &req)
-    if err != nil {
-      return runtime.HandleError(err)
-    }
-
-    structured, err := runtime.EncodeMessage(resp)
-    if err != nil {
-      return nil, err
-    }
-
-    return runtime.NewToolResultJSON(structured), nil
-  })
+    s.AddTool({{$tool_name}}Tool.MCP(), runtime.Handle(config, srv.{{$tool_name}}))
   }
   {{- end }}
 }
@@ -140,62 +100,24 @@ type {{$serviceName}}Client interface {
 }
 {{ end }}
 
-
 {{- range $key, $val := .Services }}
 // ForwardTo{{$key}}Client registers a gRPC client, to forward MCP calls to it.
-func ForwardTo{{$key}}Client(s runtime.MCPServer, client {{$key}}Client, opts ...runtime.Option) {
+func ForwardTo{{$key}}Client(s *mcp.Server, client {{$key}}Client, opts ...runtime.Option) {
   config := runtime.NewConfig()
   for _, opt := range opts {
     opt(config)
   }
 
   {{- range $tool_name, $tool_val := $val }}
-  {{$tool_name}}Tool := {{$key}}_{{$tool_name}}Tool
-  {{$tool_name}}Tool = runtime.ApplyConfig({{$tool_name}}Tool, config)
-
+  {{$tool_name}}Tool := runtime.ApplyConfig({{$key}}_{{$tool_name}}Tool, config)
   if config.ShouldRegister({{$tool_name}}Tool.Name) {
-  s.AddTool({{$tool_name}}Tool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-    var req {{$tool_val.RequestType}}
-
-    message := request.Arguments
-
-    // Extract extra properties if configured
-    for _, prop := range config.ExtraProperties {
-      if propVal, ok := message[prop.Name]; ok {
-        ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-      }
-    }
-
-    if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-      return runtime.NewToolResultError(err.Error()), nil
-    }
-
-    marshaled, err := json.Marshal(message)
-    if err != nil {
-      return nil, err
-    }
-
-    if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-      return nil, err
-    }
-
-    resp, err := client.{{$tool_name}}(ctx, &req)
-    if err != nil {
-      return runtime.HandleError(err)
-    }
-
-    structured, err := runtime.EncodeMessage(resp)
-    if err != nil {
-      return nil, err
-    }
-    return runtime.NewToolResultJSON(structured), nil
-  })
+    s.AddTool({{$tool_name}}Tool.MCP(), runtime.Handle(config, func(ctx context.Context, req *{{$tool_val.RequestType}}) (*{{$tool_val.ResponseType}}, error) {
+      return client.{{$tool_name}}(ctx, req)
+    }))
   }
   {{- end }}
 }
 {{- end }}
-
-
 `
 
 // toolLiteral renders a runtime.Tool as a Go composite literal. It does not

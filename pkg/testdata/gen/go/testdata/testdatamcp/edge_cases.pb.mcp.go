@@ -9,9 +9,9 @@ import (
 
 import (
 	"context"
-	"encoding/json"
-	"google.golang.org/protobuf/encoding/protojson"
 	grpc "google.golang.org/grpc"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"encoding/json"
 	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 )
 
@@ -41,406 +41,46 @@ type EdgeCaseServiceServer interface {
 }
 
 // RegisterEdgeCaseServiceHandler registers standard MCP handlers for EdgeCaseService
-func RegisterEdgeCaseServiceHandler(s runtime.MCPServer, srv EdgeCaseServiceServer, opts ...runtime.Option) {
+func RegisterEdgeCaseServiceHandler(s *mcp.Server, srv EdgeCaseServiceServer, opts ...runtime.Option) {
 	config := runtime.NewConfig()
 	for _, opt := range opts {
 		opt(config)
 	}
-	AllScalarTypesTool := EdgeCaseService_AllScalarTypesTool
-	AllScalarTypesTool = runtime.ApplyConfig(AllScalarTypesTool, config)
-
+	AllScalarTypesTool := runtime.ApplyConfig(EdgeCaseService_AllScalarTypesTool, config)
 	if config.ShouldRegister(AllScalarTypesTool.Name) {
-		s.AddTool(AllScalarTypesTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.AllScalarTypesRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.AllScalarTypes(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(AllScalarTypesTool.MCP(), runtime.Handle(config, srv.AllScalarTypes))
 	}
-	DeepNestingTool := EdgeCaseService_DeepNestingTool
-	DeepNestingTool = runtime.ApplyConfig(DeepNestingTool, config)
-
+	DeepNestingTool := runtime.ApplyConfig(EdgeCaseService_DeepNestingTool, config)
 	if config.ShouldRegister(DeepNestingTool.Name) {
-		s.AddTool(DeepNestingTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.DeepNestingRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.DeepNesting(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(DeepNestingTool.MCP(), runtime.Handle(config, srv.DeepNesting))
 	}
-	EnumFieldsTool := EdgeCaseService_EnumFieldsTool
-	EnumFieldsTool = runtime.ApplyConfig(EnumFieldsTool, config)
-
+	EnumFieldsTool := runtime.ApplyConfig(EdgeCaseService_EnumFieldsTool, config)
 	if config.ShouldRegister(EnumFieldsTool.Name) {
-		s.AddTool(EnumFieldsTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.EnumFieldsRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.EnumFields(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(EnumFieldsTool.MCP(), runtime.Handle(config, srv.EnumFields))
 	}
-	MapVariantsTool := EdgeCaseService_MapVariantsTool
-	MapVariantsTool = runtime.ApplyConfig(MapVariantsTool, config)
-
+	MapVariantsTool := runtime.ApplyConfig(EdgeCaseService_MapVariantsTool, config)
 	if config.ShouldRegister(MapVariantsTool.Name) {
-		s.AddTool(MapVariantsTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.MapVariantsRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.MapVariants(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(MapVariantsTool.MCP(), runtime.Handle(config, srv.MapVariants))
 	}
-	MultipleOneofsTool := EdgeCaseService_MultipleOneofsTool
-	MultipleOneofsTool = runtime.ApplyConfig(MultipleOneofsTool, config)
-
+	MultipleOneofsTool := runtime.ApplyConfig(EdgeCaseService_MultipleOneofsTool, config)
 	if config.ShouldRegister(MultipleOneofsTool.Name) {
-		s.AddTool(MultipleOneofsTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.MultipleOneofsRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.MultipleOneofs(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(MultipleOneofsTool.MCP(), runtime.Handle(config, srv.MultipleOneofs))
 	}
-	NumericValidationTool := EdgeCaseService_NumericValidationTool
-	NumericValidationTool = runtime.ApplyConfig(NumericValidationTool, config)
-
+	NumericValidationTool := runtime.ApplyConfig(EdgeCaseService_NumericValidationTool, config)
 	if config.ShouldRegister(NumericValidationTool.Name) {
-		s.AddTool(NumericValidationTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.NumericValidationRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.NumericValidation(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(NumericValidationTool.MCP(), runtime.Handle(config, srv.NumericValidation))
 	}
-	OneofRecursiveTool := EdgeCaseService_OneofRecursiveTool
-	OneofRecursiveTool = runtime.ApplyConfig(OneofRecursiveTool, config)
-
+	OneofRecursiveTool := runtime.ApplyConfig(EdgeCaseService_OneofRecursiveTool, config)
 	if config.ShouldRegister(OneofRecursiveTool.Name) {
-		s.AddTool(OneofRecursiveTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.OneofRecursiveRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.OneofRecursive(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(OneofRecursiveTool.MCP(), runtime.Handle(config, srv.OneofRecursive))
 	}
-	RecursiveTreeTool := EdgeCaseService_RecursiveTreeTool
-	RecursiveTreeTool = runtime.ApplyConfig(RecursiveTreeTool, config)
-
+	RecursiveTreeTool := runtime.ApplyConfig(EdgeCaseService_RecursiveTreeTool, config)
 	if config.ShouldRegister(RecursiveTreeTool.Name) {
-		s.AddTool(RecursiveTreeTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.RecursiveTreeRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.RecursiveTree(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(RecursiveTreeTool.MCP(), runtime.Handle(config, srv.RecursiveTree))
 	}
-	RepeatedMessagesTool := EdgeCaseService_RepeatedMessagesTool
-	RepeatedMessagesTool = runtime.ApplyConfig(RepeatedMessagesTool, config)
-
+	RepeatedMessagesTool := runtime.ApplyConfig(EdgeCaseService_RepeatedMessagesTool, config)
 	if config.ShouldRegister(RepeatedMessagesTool.Name) {
-		s.AddTool(RepeatedMessagesTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.RepeatedMessagesRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.RepeatedMessages(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(RepeatedMessagesTool.MCP(), runtime.Handle(config, srv.RepeatedMessages))
 	}
 }
 
@@ -458,378 +98,63 @@ type EdgeCaseServiceClient interface {
 }
 
 // ForwardToEdgeCaseServiceClient registers a gRPC client, to forward MCP calls to it.
-func ForwardToEdgeCaseServiceClient(s runtime.MCPServer, client EdgeCaseServiceClient, opts ...runtime.Option) {
+func ForwardToEdgeCaseServiceClient(s *mcp.Server, client EdgeCaseServiceClient, opts ...runtime.Option) {
 	config := runtime.NewConfig()
 	for _, opt := range opts {
 		opt(config)
 	}
-	AllScalarTypesTool := EdgeCaseService_AllScalarTypesTool
-	AllScalarTypesTool = runtime.ApplyConfig(AllScalarTypesTool, config)
-
+	AllScalarTypesTool := runtime.ApplyConfig(EdgeCaseService_AllScalarTypesTool, config)
 	if config.ShouldRegister(AllScalarTypesTool.Name) {
-		s.AddTool(AllScalarTypesTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.AllScalarTypesRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.AllScalarTypes(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(AllScalarTypesTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.AllScalarTypesRequest) (*testdata.AllScalarTypesResponse, error) {
+			return client.AllScalarTypes(ctx, req)
+		}))
 	}
-	DeepNestingTool := EdgeCaseService_DeepNestingTool
-	DeepNestingTool = runtime.ApplyConfig(DeepNestingTool, config)
-
+	DeepNestingTool := runtime.ApplyConfig(EdgeCaseService_DeepNestingTool, config)
 	if config.ShouldRegister(DeepNestingTool.Name) {
-		s.AddTool(DeepNestingTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.DeepNestingRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.DeepNesting(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(DeepNestingTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.DeepNestingRequest) (*testdata.DeepNestingResponse, error) {
+			return client.DeepNesting(ctx, req)
+		}))
 	}
-	EnumFieldsTool := EdgeCaseService_EnumFieldsTool
-	EnumFieldsTool = runtime.ApplyConfig(EnumFieldsTool, config)
-
+	EnumFieldsTool := runtime.ApplyConfig(EdgeCaseService_EnumFieldsTool, config)
 	if config.ShouldRegister(EnumFieldsTool.Name) {
-		s.AddTool(EnumFieldsTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.EnumFieldsRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.EnumFields(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(EnumFieldsTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.EnumFieldsRequest) (*testdata.EnumFieldsResponse, error) {
+			return client.EnumFields(ctx, req)
+		}))
 	}
-	MapVariantsTool := EdgeCaseService_MapVariantsTool
-	MapVariantsTool = runtime.ApplyConfig(MapVariantsTool, config)
-
+	MapVariantsTool := runtime.ApplyConfig(EdgeCaseService_MapVariantsTool, config)
 	if config.ShouldRegister(MapVariantsTool.Name) {
-		s.AddTool(MapVariantsTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.MapVariantsRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.MapVariants(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(MapVariantsTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.MapVariantsRequest) (*testdata.MapVariantsResponse, error) {
+			return client.MapVariants(ctx, req)
+		}))
 	}
-	MultipleOneofsTool := EdgeCaseService_MultipleOneofsTool
-	MultipleOneofsTool = runtime.ApplyConfig(MultipleOneofsTool, config)
-
+	MultipleOneofsTool := runtime.ApplyConfig(EdgeCaseService_MultipleOneofsTool, config)
 	if config.ShouldRegister(MultipleOneofsTool.Name) {
-		s.AddTool(MultipleOneofsTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.MultipleOneofsRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.MultipleOneofs(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(MultipleOneofsTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.MultipleOneofsRequest) (*testdata.MultipleOneofsResponse, error) {
+			return client.MultipleOneofs(ctx, req)
+		}))
 	}
-	NumericValidationTool := EdgeCaseService_NumericValidationTool
-	NumericValidationTool = runtime.ApplyConfig(NumericValidationTool, config)
-
+	NumericValidationTool := runtime.ApplyConfig(EdgeCaseService_NumericValidationTool, config)
 	if config.ShouldRegister(NumericValidationTool.Name) {
-		s.AddTool(NumericValidationTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.NumericValidationRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.NumericValidation(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(NumericValidationTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.NumericValidationRequest) (*testdata.NumericValidationResponse, error) {
+			return client.NumericValidation(ctx, req)
+		}))
 	}
-	OneofRecursiveTool := EdgeCaseService_OneofRecursiveTool
-	OneofRecursiveTool = runtime.ApplyConfig(OneofRecursiveTool, config)
-
+	OneofRecursiveTool := runtime.ApplyConfig(EdgeCaseService_OneofRecursiveTool, config)
 	if config.ShouldRegister(OneofRecursiveTool.Name) {
-		s.AddTool(OneofRecursiveTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.OneofRecursiveRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.OneofRecursive(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(OneofRecursiveTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.OneofRecursiveRequest) (*testdata.OneofRecursiveResponse, error) {
+			return client.OneofRecursive(ctx, req)
+		}))
 	}
-	RecursiveTreeTool := EdgeCaseService_RecursiveTreeTool
-	RecursiveTreeTool = runtime.ApplyConfig(RecursiveTreeTool, config)
-
+	RecursiveTreeTool := runtime.ApplyConfig(EdgeCaseService_RecursiveTreeTool, config)
 	if config.ShouldRegister(RecursiveTreeTool.Name) {
-		s.AddTool(RecursiveTreeTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.RecursiveTreeRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.RecursiveTree(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(RecursiveTreeTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.RecursiveTreeRequest) (*testdata.RecursiveTreeResponse, error) {
+			return client.RecursiveTree(ctx, req)
+		}))
 	}
-	RepeatedMessagesTool := EdgeCaseService_RepeatedMessagesTool
-	RepeatedMessagesTool = runtime.ApplyConfig(RepeatedMessagesTool, config)
-
+	RepeatedMessagesTool := runtime.ApplyConfig(EdgeCaseService_RepeatedMessagesTool, config)
 	if config.ShouldRegister(RepeatedMessagesTool.Name) {
-		s.AddTool(RepeatedMessagesTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.RepeatedMessagesRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.RepeatedMessages(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(RepeatedMessagesTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.RepeatedMessagesRequest) (*testdata.RepeatedMessagesResponse, error) {
+			return client.RepeatedMessages(ctx, req)
+		}))
 	}
 }

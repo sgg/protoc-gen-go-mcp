@@ -19,10 +19,12 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	. "github.com/onsi/gomega"
+	"github.com/sgg/protoc-gen-go-mcp/internal/mcptest"
 	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
-	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime/mark3labs"
 	testdata "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
+	testdatamcp "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata/testdatamcp"
 )
 
 func TestExtraPropertiesSchemaModification(t *testing.T) {
@@ -184,6 +186,7 @@ func TestExtraPropertiesSchemaModificationWithCustomField(t *testing.T) {
 
 // testServer implements TestServiceServer and tracks context values
 type testServer struct {
+	testdata.UnimplementedTestServiceServer
 	lastURLString string
 }
 
@@ -219,88 +222,21 @@ func TestExtraPropertiesContextIntegration(t *testing.T) {
 	g := NewWithT(t)
 
 	server := &testServer{}
-
-	// Create an MCP server
-	rawServer, mcpAdapter := mark3labs.NewServer("test-server", "1.0.0")
-
-	// Create a mock tool with extra properties (simulating what the generated code would do)
-	originalSchema := map[string]interface{}{
-		"type": "object",
-		"properties": map[string]interface{}{
-			"name": map[string]interface{}{
-				"type": "string",
-			},
-		},
-		"required": []string{"name"},
-	}
-
-	schemaBytes, err := json.Marshal(originalSchema)
-	g.Expect(err).ToNot(HaveOccurred())
-
-	baseTool := runtime.Tool{
-		Name:           "testdata_TestService_CreateItem",
-		Description:    "Creates a new item",
-		RawInputSchema: json.RawMessage(schemaBytes),
-	}
-
-	// Add extra properties to the tool (simulating the generated registration code)
-	extraProps := []runtime.ExtraProperty{
-		{
+	s := mcptest.Connect(t, func(m *mcp.Server) {
+		testdatamcp.RegisterTestServiceHandler(m, server, runtime.WithExtraProperties(runtime.ExtraProperty{
 			Name:        "api_url",
 			Description: "API base URL",
 			Required:    true,
 			ContextKey:  "base_url_key",
-		},
-	}
-	modifiedTool := runtime.AddExtraPropertiesToTool(baseTool, extraProps)
-
-	// Register the tool with a handler that simulates the generated handler logic
-	mcpAdapter.AddTool(modifiedTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-		// Extract extra properties (simulating generated code)
-		message := request.Arguments
-		for _, prop := range extraProps {
-			if propVal, ok := message[prop.Name]; ok {
-				ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-			}
-		}
-
-		// Create a mock request from the arguments
-		req := &testdata.CreateItemRequest{
-			Name: message["name"].(string),
-		}
-
-		// Call the server implementation
-		resp, err := server.CreateItem(ctx, req)
-		if err != nil {
-			return nil, err
-		}
-
-		// Return mock response
-		return runtime.NewToolResultText(`{"id": "` + resp.Id + `"}`), nil
+		}))
 	})
 
-	// Simulate an MCP call_tool request message
-	callToolMessage := map[string]interface{}{
-		"jsonrpc": "2.0",
-		"id":      1,
-		"method":  "tools/call",
-		"params": map[string]interface{}{
-			"name": "testdata_TestService_CreateItem",
-			"arguments": map[string]interface{}{
-				"name":    "test item",
-				"api_url": "https://api.example.com:8080/v1",
-			},
-		},
-	}
+	res := mcptest.Call(t, s, "testdata_TestService_CreateItem", map[string]any{
+		"name":    "test item",
+		"api_url": "https://api.example.com:8080/v1",
+	})
+	g.Expect(res.IsError).To(BeFalse())
 
-	// Marshal the message to JSON
-	messageBytes, err := json.Marshal(callToolMessage)
-	g.Expect(err).ToNot(HaveOccurred())
-
-	// Handle the message through the MCP server
-	response := rawServer.HandleMessage(context.Background(), json.RawMessage(messageBytes))
-	g.Expect(response).ToNot(BeNil())
-
-	// Verify the URL string was set in context and received by server
+	// The extra property reached the handler's context.
 	g.Expect(server.lastURLString).To(Equal("https://api.example.com:8080/v1"))
 }

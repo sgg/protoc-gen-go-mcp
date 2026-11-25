@@ -9,9 +9,9 @@ import (
 
 import (
 	"context"
-	"encoding/json"
-	"google.golang.org/protobuf/encoding/protojson"
 	grpc "google.golang.org/grpc"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"encoding/json"
 	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 )
 
@@ -29,142 +29,22 @@ type ToolNamingServiceServer interface {
 }
 
 // RegisterToolNamingServiceHandler registers standard MCP handlers for ToolNamingService
-func RegisterToolNamingServiceHandler(s runtime.MCPServer, srv ToolNamingServiceServer, opts ...runtime.Option) {
+func RegisterToolNamingServiceHandler(s *mcp.Server, srv ToolNamingServiceServer, opts ...runtime.Option) {
 	config := runtime.NewConfig()
 	for _, opt := range opts {
 		opt(config)
 	}
-	GetDashboardTool := ToolNamingService_GetDashboardTool
-	GetDashboardTool = runtime.ApplyConfig(GetDashboardTool, config)
-
+	GetDashboardTool := runtime.ApplyConfig(ToolNamingService_GetDashboardTool, config)
 	if config.ShouldRegister(GetDashboardTool.Name) {
-		s.AddTool(GetDashboardTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.ToolNamingRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.GetDashboard(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(GetDashboardTool.MCP(), runtime.Handle(config, srv.GetDashboard))
 	}
-	GetEquityResearchReportForInstitutionalAndRetailClientsTool := ToolNamingService_GetEquityResearchReportForInstitutionalAndRetailClientsTool
-	GetEquityResearchReportForInstitutionalAndRetailClientsTool = runtime.ApplyConfig(GetEquityResearchReportForInstitutionalAndRetailClientsTool, config)
-
+	GetEquityResearchReportForInstitutionalAndRetailClientsTool := runtime.ApplyConfig(ToolNamingService_GetEquityResearchReportForInstitutionalAndRetailClientsTool, config)
 	if config.ShouldRegister(GetEquityResearchReportForInstitutionalAndRetailClientsTool.Name) {
-		s.AddTool(GetEquityResearchReportForInstitutionalAndRetailClientsTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.ToolNamingRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.GetEquityResearchReportForInstitutionalAndRetailClients(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(GetEquityResearchReportForInstitutionalAndRetailClientsTool.MCP(), runtime.Handle(config, srv.GetEquityResearchReportForInstitutionalAndRetailClients))
 	}
-	GetWidgetTool := ToolNamingService_GetWidgetTool
-	GetWidgetTool = runtime.ApplyConfig(GetWidgetTool, config)
-
+	GetWidgetTool := runtime.ApplyConfig(ToolNamingService_GetWidgetTool, config)
 	if config.ShouldRegister(GetWidgetTool.Name) {
-		s.AddTool(GetWidgetTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.ToolNamingRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.GetWidget(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(GetWidgetTool.MCP(), runtime.Handle(config, srv.GetWidget))
 	}
 }
 
@@ -176,132 +56,27 @@ type ToolNamingServiceClient interface {
 }
 
 // ForwardToToolNamingServiceClient registers a gRPC client, to forward MCP calls to it.
-func ForwardToToolNamingServiceClient(s runtime.MCPServer, client ToolNamingServiceClient, opts ...runtime.Option) {
+func ForwardToToolNamingServiceClient(s *mcp.Server, client ToolNamingServiceClient, opts ...runtime.Option) {
 	config := runtime.NewConfig()
 	for _, opt := range opts {
 		opt(config)
 	}
-	GetDashboardTool := ToolNamingService_GetDashboardTool
-	GetDashboardTool = runtime.ApplyConfig(GetDashboardTool, config)
-
+	GetDashboardTool := runtime.ApplyConfig(ToolNamingService_GetDashboardTool, config)
 	if config.ShouldRegister(GetDashboardTool.Name) {
-		s.AddTool(GetDashboardTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.ToolNamingRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.GetDashboard(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(GetDashboardTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error) {
+			return client.GetDashboard(ctx, req)
+		}))
 	}
-	GetEquityResearchReportForInstitutionalAndRetailClientsTool := ToolNamingService_GetEquityResearchReportForInstitutionalAndRetailClientsTool
-	GetEquityResearchReportForInstitutionalAndRetailClientsTool = runtime.ApplyConfig(GetEquityResearchReportForInstitutionalAndRetailClientsTool, config)
-
+	GetEquityResearchReportForInstitutionalAndRetailClientsTool := runtime.ApplyConfig(ToolNamingService_GetEquityResearchReportForInstitutionalAndRetailClientsTool, config)
 	if config.ShouldRegister(GetEquityResearchReportForInstitutionalAndRetailClientsTool.Name) {
-		s.AddTool(GetEquityResearchReportForInstitutionalAndRetailClientsTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.ToolNamingRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.GetEquityResearchReportForInstitutionalAndRetailClients(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(GetEquityResearchReportForInstitutionalAndRetailClientsTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error) {
+			return client.GetEquityResearchReportForInstitutionalAndRetailClients(ctx, req)
+		}))
 	}
-	GetWidgetTool := ToolNamingService_GetWidgetTool
-	GetWidgetTool = runtime.ApplyConfig(GetWidgetTool, config)
-
+	GetWidgetTool := runtime.ApplyConfig(ToolNamingService_GetWidgetTool, config)
 	if config.ShouldRegister(GetWidgetTool.Name) {
-		s.AddTool(GetWidgetTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.ToolNamingRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.GetWidget(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(GetWidgetTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error) {
+			return client.GetWidget(ctx, req)
+		}))
 	}
 }

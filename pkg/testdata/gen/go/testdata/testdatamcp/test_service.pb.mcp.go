@@ -9,9 +9,9 @@ import (
 
 import (
 	"context"
-	"encoding/json"
-	"google.golang.org/protobuf/encoding/protojson"
 	grpc "google.golang.org/grpc"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"encoding/json"
 	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 )
 
@@ -31,186 +31,26 @@ type TestServiceServer interface {
 }
 
 // RegisterTestServiceHandler registers standard MCP handlers for TestService
-func RegisterTestServiceHandler(s runtime.MCPServer, srv TestServiceServer, opts ...runtime.Option) {
+func RegisterTestServiceHandler(s *mcp.Server, srv TestServiceServer, opts ...runtime.Option) {
 	config := runtime.NewConfig()
 	for _, opt := range opts {
 		opt(config)
 	}
-	CreateItemTool := TestService_CreateItemTool
-	CreateItemTool = runtime.ApplyConfig(CreateItemTool, config)
-
+	CreateItemTool := runtime.ApplyConfig(TestService_CreateItemTool, config)
 	if config.ShouldRegister(CreateItemTool.Name) {
-		s.AddTool(CreateItemTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.CreateItemRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.CreateItem(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(CreateItemTool.MCP(), runtime.Handle(config, srv.CreateItem))
 	}
-	GetItemTool := TestService_GetItemTool
-	GetItemTool = runtime.ApplyConfig(GetItemTool, config)
-
+	GetItemTool := runtime.ApplyConfig(TestService_GetItemTool, config)
 	if config.ShouldRegister(GetItemTool.Name) {
-		s.AddTool(GetItemTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.GetItemRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.GetItem(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(GetItemTool.MCP(), runtime.Handle(config, srv.GetItem))
 	}
-	ProcessWellKnownTypesTool := TestService_ProcessWellKnownTypesTool
-	ProcessWellKnownTypesTool = runtime.ApplyConfig(ProcessWellKnownTypesTool, config)
-
+	ProcessWellKnownTypesTool := runtime.ApplyConfig(TestService_ProcessWellKnownTypesTool, config)
 	if config.ShouldRegister(ProcessWellKnownTypesTool.Name) {
-		s.AddTool(ProcessWellKnownTypesTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.ProcessWellKnownTypesRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.ProcessWellKnownTypes(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(ProcessWellKnownTypesTool.MCP(), runtime.Handle(config, srv.ProcessWellKnownTypes))
 	}
-	TestValidationTool := TestService_TestValidationTool
-	TestValidationTool = runtime.ApplyConfig(TestValidationTool, config)
-
+	TestValidationTool := runtime.ApplyConfig(TestService_TestValidationTool, config)
 	if config.ShouldRegister(TestValidationTool.Name) {
-		s.AddTool(TestValidationTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.TestValidationRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders into the
-			// protojson-native shape. Errors are model-readable for self-correction.
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := srv.TestValidation(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(TestValidationTool.MCP(), runtime.Handle(config, srv.TestValidation))
 	}
 }
 
@@ -223,173 +63,33 @@ type TestServiceClient interface {
 }
 
 // ForwardToTestServiceClient registers a gRPC client, to forward MCP calls to it.
-func ForwardToTestServiceClient(s runtime.MCPServer, client TestServiceClient, opts ...runtime.Option) {
+func ForwardToTestServiceClient(s *mcp.Server, client TestServiceClient, opts ...runtime.Option) {
 	config := runtime.NewConfig()
 	for _, opt := range opts {
 		opt(config)
 	}
-	CreateItemTool := TestService_CreateItemTool
-	CreateItemTool = runtime.ApplyConfig(CreateItemTool, config)
-
+	CreateItemTool := runtime.ApplyConfig(TestService_CreateItemTool, config)
 	if config.ShouldRegister(CreateItemTool.Name) {
-		s.AddTool(CreateItemTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.CreateItemRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.CreateItem(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(CreateItemTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.CreateItemRequest) (*testdata.CreateItemResponse, error) {
+			return client.CreateItem(ctx, req)
+		}))
 	}
-	GetItemTool := TestService_GetItemTool
-	GetItemTool = runtime.ApplyConfig(GetItemTool, config)
-
+	GetItemTool := runtime.ApplyConfig(TestService_GetItemTool, config)
 	if config.ShouldRegister(GetItemTool.Name) {
-		s.AddTool(GetItemTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.GetItemRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.GetItem(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(GetItemTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.GetItemRequest) (*testdata.GetItemResponse, error) {
+			return client.GetItem(ctx, req)
+		}))
 	}
-	ProcessWellKnownTypesTool := TestService_ProcessWellKnownTypesTool
-	ProcessWellKnownTypesTool = runtime.ApplyConfig(ProcessWellKnownTypesTool, config)
-
+	ProcessWellKnownTypesTool := runtime.ApplyConfig(TestService_ProcessWellKnownTypesTool, config)
 	if config.ShouldRegister(ProcessWellKnownTypesTool.Name) {
-		s.AddTool(ProcessWellKnownTypesTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.ProcessWellKnownTypesRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.ProcessWellKnownTypes(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(ProcessWellKnownTypesTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.ProcessWellKnownTypesRequest) (*testdata.ProcessWellKnownTypesResponse, error) {
+			return client.ProcessWellKnownTypes(ctx, req)
+		}))
 	}
-	TestValidationTool := TestService_TestValidationTool
-	TestValidationTool = runtime.ApplyConfig(TestValidationTool, config)
-
+	TestValidationTool := runtime.ApplyConfig(TestService_TestValidationTool, config)
 	if config.ShouldRegister(TestValidationTool.Name) {
-		s.AddTool(TestValidationTool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			var req testdata.TestValidationRequest
-
-			message := request.Arguments
-
-			// Extract extra properties if configured
-			for _, prop := range config.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-				}
-			}
-
-			if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-				return nil, err
-			}
-
-			resp, err := client.TestValidation(ctx, &req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(TestValidationTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.TestValidationRequest) (*testdata.TestValidationResponse, error) {
+			return client.TestValidation(ctx, req)
+		}))
 	}
 }
