@@ -15,7 +15,7 @@
 // Handler-level round-trip tests: a model-shaped tools/call (discriminated oneof
 // wrapper, OpenAI-strict null siblings, malformed oneof) goes through the actual
 // generated/registered handler -> DecodeArguments -> protojson -> handler ->
-// EncodeMessage -> tool result, on both MCP adapters (mark3labs, go-sdk) and the
+// EncodeMessage -> tool result, on the go-sdk server for both generated code and the
 // dynamic RegisterService path (dynamicpb). This is the full schema->read->proto
 // round trip without a live model.
 package generator
@@ -27,54 +27,14 @@ import (
 
 	. "github.com/onsi/gomega"
 	"github.com/sgg/protoc-gen-go-mcp/pkg/gen"
-	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime/mark3labs"
 	testdata "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
 	testdatamcp "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata/testdatamcp"
 
-	"github.com/mark3labs/mcp-go/server"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/sgg/protoc-gen-go-mcp/internal/mcptest"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
-
-// callMark3labs issues a tools/call over the JSON-RPC surface and returns the
-// parsed "result" object (content / structuredContent / isError).
-func callMark3labs(t *testing.T, raw *server.MCPServer, name string, args map[string]any) map[string]any {
-	t.Helper()
-	req, _ := json.Marshal(map[string]any{
-		"jsonrpc": "2.0", "id": 1, "method": "tools/call",
-		"params": map[string]any{"name": name, "arguments": args},
-	})
-	resp := raw.HandleMessage(context.Background(), req)
-	rb, _ := json.Marshal(resp)
-	var parsed struct {
-		Result map[string]any `json:"result"`
-		Error  any            `json:"error"`
-	}
-	if err := json.Unmarshal(rb, &parsed); err != nil {
-		t.Fatalf("unmarshal response: %v\n%s", err, rb)
-	}
-	if parsed.Error != nil {
-		t.Fatalf("transport-level JSON-RPC error (should be a tool result instead): %v", parsed.Error)
-	}
-	if parsed.Result == nil {
-		t.Fatalf("no result in response: %s", rb)
-	}
-	return parsed.Result
-}
-
-// firstTextContent returns the text of the first content block of a tool result.
-func firstTextContent(t *testing.T, result map[string]any) string {
-	t.Helper()
-	content, ok := result["content"].([]any)
-	if !ok || len(content) == 0 {
-		t.Fatalf("no content in result: %v", result)
-	}
-	block, _ := content[0].(map[string]any)
-	text, _ := block["text"].(string)
-	return text
-}
 
 func TestRTT_GoSDK_OneofWrapper(t *testing.T) {
 	g := NewWithT(t)
@@ -136,14 +96,15 @@ func TestRTT_DynamicPath(t *testing.T) {
 		}, nil
 	}
 
-	raw, adapter := mark3labs.NewServer("t", "1")
-	gen.RegisterService(adapter, sd, handler, gen.RegisterServiceOptions{})
+	s := mcptest.Connect(t, func(m *mcp.Server) {
+		gen.RegisterService(m, sd, handler, gen.RegisterServiceOptions{})
+	})
 
 	t.Run("input oneof decodes onto dynamicpb", func(t *testing.T) {
-		result := callMark3labs(t, raw, "testdata_EdgeCaseService_OneofRecursive", map[string]any{
+		res := mcptest.Call(t, s, "testdata_EdgeCaseService_OneofRecursive", map[string]any{
 			"node": map[string]any{"which": "leaf", "leaf": "hello"},
 		})
-		g.Expect(result["isError"]).To(BeNil())
+		g.Expect(res.IsError).To(BeFalse())
 		// The request the handler saw must have the leaf oneof member set.
 		nodeOneof := gotReq.ProtoReflect().Descriptor().Oneofs().ByName("node")
 		set := gotReq.ProtoReflect().WhichOneof(nodeOneof)
@@ -152,10 +113,10 @@ func TestRTT_DynamicPath(t *testing.T) {
 	})
 
 	t.Run("response false-bool oneof re-wrapped which-first", func(t *testing.T) {
-		result := callMark3labs(t, raw, "testdata_EdgeCaseService_OneofRecursive", map[string]any{
+		res := mcptest.Call(t, s, "testdata_EdgeCaseService_OneofRecursive", map[string]any{
 			"node": map[string]any{"which": "leaf", "leaf": "x"},
 		})
-		text := firstTextContent(t, result)
+		text := mcptest.Text(t, res)
 		// "which" must serialize before the value (ordering is a real invariant).
 		g.Expect(text).To(ContainSubstring(`"result":{"which":"ok"`))
 		var encoded map[string]any
@@ -168,9 +129,9 @@ func TestRTT_DynamicPath(t *testing.T) {
 	})
 
 	t.Run("malformed oneof -> IsError", func(t *testing.T) {
-		result := callMark3labs(t, raw, "testdata_EdgeCaseService_OneofRecursive", map[string]any{
+		res := mcptest.Call(t, s, "testdata_EdgeCaseService_OneofRecursive", map[string]any{
 			"node": map[string]any{"which": "tree"}, // no value supplied
 		})
-		g.Expect(result["isError"]).To(Equal(true))
+		g.Expect(res.IsError).To(BeTrue())
 	})
 }

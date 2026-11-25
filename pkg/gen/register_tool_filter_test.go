@@ -24,8 +24,7 @@ func TestRegisterService_ToolFilter(t *testing.T) {
 	}
 
 	var seen []string
-	rec := &recordingServer{}
-	RegisterService(rec, sd, handler, RegisterServiceOptions{
+	s2 := connectService(t, sd, handler, RegisterServiceOptions{
 		NewMessage: newTestMessage,
 		NamePrefix: "primary",
 		ToolFilter: func(toolName string) bool {
@@ -38,8 +37,8 @@ func TestRegisterService_ToolFilter(t *testing.T) {
 	g.Expect(seen).To(ContainElement("primary_testdata_TestService_CreateItem"))
 	g.Expect(seen).To(ContainElement("primary_testdata_TestService_GetItem"))
 
-	registered := make([]string, 0, len(rec.tools))
-	for _, tool := range rec.tools {
+	registered := []string{}
+	for _, tool := range listTools(t, s2) {
 		registered = append(registered, tool.Name)
 	}
 	g.Expect(registered).ToNot(ContainElement("primary_testdata_TestService_CreateItem"))
