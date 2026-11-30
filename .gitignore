@@ -31,3 +31,5 @@ go.work.sum
 pkg/testdata/gen/go/buf/
 pkg/testdata/gen/go/mcp/
 /.bin/
+# Copied from proto/mcp/v1 by `just generate`
+pkg/testdata/proto/mcp/

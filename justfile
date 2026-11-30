@@ -28,6 +28,10 @@ vendor-protos:
 # Generate proto code
 generate: tools
     cd proto && buf generate
+    # The test module cannot depend on the sibling proto/ module, so it gets a
+    # generated copy of the annotations (untracked, never edit it).
+    mkdir -p pkg/testdata/proto/mcp/v1
+    cp proto/mcp/v1/annotations.proto pkg/testdata/proto/mcp/v1/annotations.proto
     cd pkg/testdata && buf generate --exclude-path buf/validate --exclude-path google/api
     rm -rf pkg/testdata/gen/go/buf/
     rm -rf pkg/testdata/gen/go/mcp/
