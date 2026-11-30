@@ -14,7 +14,8 @@ import (
 )
 
 // A NewMessage that returns nil (a partial implementation that does not know a
-// message type) must produce an error for the caller, never a server panic.
+// message type) must produce an IsError result, never a server panic or a
+// protocol error, and must not leak the message name.
 func TestRegister_PanicOnNilNewMessage(t *testing.T) {
 	g := NewWithT(t)
 
@@ -28,7 +29,9 @@ func TestRegister_PanicOnNilNewMessage(t *testing.T) {
 		Name:      "testdata_TestService_GetItem",
 		Arguments: map[string]any{"id": "test-123"},
 	})
-	g.Expect(err != nil || res.IsError).To(BeTrue(), "nil NewMessage must surface as an error")
+	g.Expect(err).ToNot(HaveOccurred())
+	g.Expect(res.IsError).To(BeTrue())
+	g.Expect(mcptest.Text(t, res)).To(Equal("internal error: request message could not be constructed"))
 }
 
 // Arguments that are not a JSON object must not reach the handler and must be

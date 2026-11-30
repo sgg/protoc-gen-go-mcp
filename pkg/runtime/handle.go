@@ -73,7 +73,9 @@ func HandleMessage(cfg *Config, in protoreflect.MessageDescriptor, newReq func()
 		}
 		msg := newReq()
 		if msg == nil {
-			return nil, errors.New("request message constructor returned nil for " + string(in.FullName()))
+			// n.b. a server-side bug, but still a tool result like the other
+			// internal errors here; the message name stays out of client text.
+			return ErrorResult("internal error: request message could not be constructed"), nil
 		}
 		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, msg); err != nil {
 			return ErrorResult(err.Error()), nil
