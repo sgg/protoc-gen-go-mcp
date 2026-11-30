@@ -63,7 +63,34 @@ func TestStatusResult(t *testing.T) {
 		txt, _ := text(g, fmt.Errorf("loading item: %w", status.Error(codes.NotFound, "x")))
 		b := decodeStatus(g, txt)
 		g.Expect(b.Code).To(Equal("NOT_FOUND"))
-		g.Expect(b.Message).To(ContainSubstring("loading item"))
+		g.Expect(b.Message).To(Equal("loading item: x"))
+	})
+
+	t.Run("double wrapped status drops the rpc error prefix", func(t *testing.T) {
+		g := NewWithT(t)
+		inner := fmt.Errorf("loading item: %w", status.Error(codes.NotFound, "x"))
+		txt, _ := text(g, fmt.Errorf("handling request: %w", inner))
+		b := decodeStatus(g, txt)
+		g.Expect(b.Code).To(Equal("NOT_FOUND"))
+		g.Expect(b.Message).To(Equal("handling request: loading item: x"))
+	})
+
+	t.Run("wrapped status keeps details", func(t *testing.T) {
+		g := NewWithT(t)
+		st, err := status.New(codes.InvalidArgument, "bad").WithDetails(&errdetails.ErrorInfo{Reason: "R", Domain: "d"})
+		g.Expect(err).ToNot(HaveOccurred())
+		txt, _ := text(g, fmt.Errorf("validating: %w", st.Err()))
+		b := decodeStatus(g, txt)
+		g.Expect(b.Message).To(Equal("validating: bad"))
+		g.Expect(b.Details).To(HaveLen(1))
+		g.Expect(b.Details[0]).To(HaveKeyWithValue("reason", "R"))
+	})
+
+	t.Run("html characters are not escaped", func(t *testing.T) {
+		g := NewWithT(t)
+		txt, _ := text(g, status.Error(codes.InvalidArgument, "a<b && c>d"))
+		g.Expect(txt).To(ContainSubstring("a<b && c>d"))
+		g.Expect(txt).ToNot(ContainSubstring(`\u003c`))
 	})
 
 	t.Run("registered detail is rendered with its fields", func(t *testing.T) {

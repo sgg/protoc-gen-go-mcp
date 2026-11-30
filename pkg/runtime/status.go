@@ -1,10 +1,12 @@
 package runtime
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	rpccode "google.golang.org/genproto/googleapis/rpc/code"
@@ -14,11 +16,19 @@ import (
 	"google.golang.org/protobuf/types/known/anypb"
 )
 
+// grpcStatusError is an error that carries a gRPC status, which is how
+// status.FromError finds one through wrapping.
+type grpcStatusError interface {
+	error
+	GRPCStatus() *status.Status
+}
+
 // StatusResult converts an error from a gRPC call or handler into an IsError
 // tool result whose text is {"code","message","details"}. The code is the
 // google.rpc.Code name (UNKNOWN for errors that carry no status, except context
 // deadline and cancellation errors, which map to their own codes). Wrapped
-// status errors keep their full message. StatusResult(nil) returns nil.
+// status errors keep their wrapping context but not the repeated
+// "rpc error: code = ... desc =" text. StatusResult(nil) returns nil.
 func StatusResult(err error) *mcp.CallToolResult {
 	if err == nil {
 		return nil
@@ -26,9 +36,12 @@ func StatusResult(err error) *mcp.CallToolResult {
 
 	code, message := int32(codes.Unknown), err.Error()
 	var details []*anypb.Any
-	if st, ok := status.FromError(err); ok {
-		p := st.Proto()
-		code, message, details = p.GetCode(), p.GetMessage(), p.GetDetails()
+	if gs, ok := errors.AsType[grpcStatusError](err); ok {
+		p := gs.GRPCStatus().Proto()
+		code, details = p.GetCode(), p.GetDetails()
+		// n.b. wrapping adds context around "rpc error: code = X desc = msg",
+		// which repeats the code field. Keep the context and the bare message.
+		message = strings.Replace(err.Error(), gs.GRPCStatus().Err().Error(), p.GetMessage(), 1)
 	} else if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 		// Handlers that return ctx.Err() carry no gRPC status; map them the way
 		// gRPC itself does. The full error text (including wrapping) is kept.
@@ -48,11 +61,13 @@ func StatusResult(err error) *mcp.CallToolResult {
 		body.Details = append(body.Details, renderDetail(d))
 	}
 
-	out, mErr := json.Marshal(body)
-	if mErr != nil {
+	var buf bytes.Buffer
+	enc := json.NewEncoder(&buf)
+	enc.SetEscapeHTML(false)
+	if mErr := enc.Encode(body); mErr != nil {
 		return ErrorResult("Error: " + err.Error())
 	}
-	return ErrorResult(string(out))
+	return ErrorResult(strings.TrimSuffix(buf.String(), "\n"))
 }
 
 // renderDetail renders a status detail as protojson, or as just its @type when
