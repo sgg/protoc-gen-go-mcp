@@ -1,5 +1,5 @@
 version: v2
 plugins:
-  - remote: buf.build/protocolbuffers/go
+  - local: ["go","tool","protoc-gen-go"]
     out: ../pkg
-    opt: module=github.com/redpanda-data/protoc-gen-go-mcp/pkg
+    opt: module=github.com/sgg/protoc-gen-go-mcp/pkg

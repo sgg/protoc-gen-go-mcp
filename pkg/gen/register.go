@@ -16,12 +16,11 @@ package gen
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime"
-	"google.golang.org/protobuf/encoding/protojson"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/dynamicpb"
@@ -72,11 +71,12 @@ type RegisterServiceOptions struct {
 // Unlike the generated code, this works at runtime with any service descriptor,
 // making it suitable for proxy/gateway scenarios where you don't have the
 // generated types at compile time.
-func RegisterService(s runtime.MCPServer, sd protoreflect.ServiceDescriptor, handler Handler, opts RegisterServiceOptions) {
+func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler Handler, opts RegisterServiceOptions) {
 	if opts.NewMessage == nil {
 		opts.NewMessage = DynamicNewMessage
 	}
 	schemaOpts := SchemaOptions{}
+	cfg := &runtime.Config{ExtraProperties: opts.ExtraProperties}
 	seenNames := map[string]bool{}
 
 	for i := 0; i < sd.Methods().Len(); i++ {
@@ -133,50 +133,11 @@ func RegisterService(s runtime.MCPServer, sd protoreflect.ServiceDescriptor, han
 		md := method
 		newMsg := opts.NewMessage
 
-		s.AddTool(tool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-			message := request.Arguments
-
-			// Extract extra properties into context and remove them from
-			// the arguments map so they don't leak into proto unmarshaling.
-			for _, prop := range opts.ExtraProperties {
-				if propVal, ok := message[prop.Name]; ok {
-					ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-					delete(message, prop.Name)
-				}
-			}
-
-			// Rewrite oneof discriminated wrappers and recursion placeholders
-			// into the protojson-native shape. Errors are model-readable.
-			if err := runtime.DecodeArguments(md.Input(), message); err != nil {
-				return runtime.NewToolResultError(err.Error()), nil
-			}
-
-			// Marshal to JSON, then unmarshal into proto
-			marshaled, err := json.Marshal(message)
-			if err != nil {
-				return nil, err
-			}
-
-			req := newMsg(md.Input())
-			if req == nil {
-				return nil, fmt.Errorf("NewMessage returned nil for %s", md.Input().FullName())
-			}
-			if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, req); err != nil {
-				return nil, err
-			}
-
-			// Call handler
-			resp, err := handler(ctx, md, req)
-			if err != nil {
-				return runtime.HandleError(err)
-			}
-
-			structured, err := runtime.EncodeMessage(resp)
-			if err != nil {
-				return nil, err
-			}
-
-			return runtime.NewToolResultJSON(structured), nil
-		})
+		s.AddTool(tool.MCP(), runtime.HandleMessage(cfg, md.Input(),
+			func() proto.Message { return newMsg(md.Input()) },
+			func(ctx context.Context, req proto.Message) (proto.Message, error) {
+				return handler(ctx, md, req)
+			},
+		))
 	}
 }

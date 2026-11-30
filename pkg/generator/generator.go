@@ -21,8 +21,8 @@ import (
 	"path/filepath"
 	"text/template"
 
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/gen"
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/gen"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/pluginpb"
@@ -52,17 +52,16 @@ package {{ .GoPackage }}
 
 import (
   "context"
-  "encoding/json"
-  "google.golang.org/protobuf/encoding/protojson"
-  "connectrpc.com/connect"
   grpc "google.golang.org/grpc"
-  "github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime"
+  "github.com/modelcontextprotocol/go-sdk/mcp"
+  "encoding/json"
+  "github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 )
 
 
 var (
 {{- range $key, $val := .Tools }}
-  {{$key}}Tool = {{ printf "%#v" $val }}
+  {{$key}}Tool = {{ toolLiteral $val }}
 {{- end }}
 )
 
@@ -77,56 +76,16 @@ type {{$serviceName}}Server interface {
 
 {{- range $key, $val := .Services }}
 // Register{{$key}}Handler registers standard MCP handlers for {{$key}}
-func Register{{$key}}Handler(s runtime.MCPServer, srv {{$key}}Server, opts ...runtime.Option) {
+func Register{{$key}}Handler(s *mcp.Server, srv {{$key}}Server, opts ...runtime.Option) {
   config := runtime.NewConfig()
   for _, opt := range opts {
     opt(config)
   }
 
   {{- range $tool_name, $tool_val := $val }}
-  {{$tool_name}}Tool := {{$key}}_{{$tool_name}}Tool
-  {{$tool_name}}Tool = runtime.ApplyConfig({{$tool_name}}Tool, config)
-
+  {{$tool_name}}Tool := runtime.ApplyConfig({{$key}}_{{$tool_name}}Tool, config)
   if config.ShouldRegister({{$tool_name}}Tool.Name) {
-  s.AddTool({{$tool_name}}Tool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-    var req {{$tool_val.RequestType}}
-
-    message := request.Arguments
-
-    // Extract extra properties if configured
-    for _, prop := range config.ExtraProperties {
-      if propVal, ok := message[prop.Name]; ok {
-        ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-      }
-    }
-
-    // Rewrite oneof discriminated wrappers and recursion placeholders into the
-    // protojson-native shape. Errors are model-readable for self-correction.
-    if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-      return runtime.NewToolResultError(err.Error()), nil
-    }
-
-    marshaled, err := json.Marshal(message)
-    if err != nil {
-      return nil, err
-    }
-
-    if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-      return nil, err
-    }
-
-    resp, err := srv.{{$tool_name}}(ctx, &req)
-    if err != nil {
-      return runtime.HandleError(err)
-    }
-
-    structured, err := runtime.EncodeMessage(resp)
-    if err != nil {
-      return nil, err
-    }
-
-    return runtime.NewToolResultJSON(structured), nil
-  })
+    s.AddTool({{$tool_name}}Tool.MCP(), runtime.Handle(config, srv.{{$tool_name}}))
   }
   {{- end }}
 }
@@ -141,126 +100,34 @@ type {{$serviceName}}Client interface {
 }
 {{ end }}
 
-
-{{- range $serviceName, $methods := .Services }}
-// Connect{{$serviceName}}Client is compatible with the connectrpc-go client interface.
-type Connect{{$serviceName}}Client interface {
-  {{- range $methodName, $tool := $methods }}
-  {{$methodName}}(ctx context.Context, req *connect.Request[{{$tool.RequestType}}]) (*connect.Response[{{$tool.ResponseType}}], error)
-  {{- end }}
-}
-{{ end }}
-
-{{- range $key, $val := .Services }}
-// ForwardToConnect{{$key}}Client registers a connectrpc client, to forward MCP calls to it.
-func ForwardToConnect{{$key}}Client(s runtime.MCPServer, client Connect{{$key}}Client, opts ...runtime.Option) {
-  config := runtime.NewConfig()
-  for _, opt := range opts {
-    opt(config)
-  }
-
-  {{- range $tool_name, $tool_val := $val }}
-  {{$tool_name}}Tool := {{$key}}_{{$tool_name}}Tool
-  {{$tool_name}}Tool = runtime.ApplyConfig({{$tool_name}}Tool, config)
-
-  if config.ShouldRegister({{$tool_name}}Tool.Name) {
-  s.AddTool({{$tool_name}}Tool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-    var req {{$tool_val.RequestType}}
-
-    message := request.Arguments
-
-    // Extract extra properties if configured
-    for _, prop := range config.ExtraProperties {
-      if propVal, ok := message[prop.Name]; ok {
-        ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-      }
-    }
-
-    if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-      return runtime.NewToolResultError(err.Error()), nil
-    }
-
-    marshaled, err := json.Marshal(message)
-    if err != nil {
-      return nil, err
-    }
-
-    if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-      return nil, err
-    }
-
-    resp, err := client.{{$tool_name}}(ctx, connect.NewRequest(&req))
-    if err != nil {
-      return runtime.HandleError(err)
-    }
-
-    structured, err := runtime.EncodeMessage(resp.Msg)
-    if err != nil {
-      return nil, err
-    }
-    return runtime.NewToolResultJSON(structured), nil
-  })
-  }
-  {{- end }}
-}
-{{- end }}
-
 {{- range $key, $val := .Services }}
 // ForwardTo{{$key}}Client registers a gRPC client, to forward MCP calls to it.
-func ForwardTo{{$key}}Client(s runtime.MCPServer, client {{$key}}Client, opts ...runtime.Option) {
+func ForwardTo{{$key}}Client(s *mcp.Server, client {{$key}}Client, opts ...runtime.Option) {
   config := runtime.NewConfig()
   for _, opt := range opts {
     opt(config)
   }
 
   {{- range $tool_name, $tool_val := $val }}
-  {{$tool_name}}Tool := {{$key}}_{{$tool_name}}Tool
-  {{$tool_name}}Tool = runtime.ApplyConfig({{$tool_name}}Tool, config)
-
+  {{$tool_name}}Tool := runtime.ApplyConfig({{$key}}_{{$tool_name}}Tool, config)
   if config.ShouldRegister({{$tool_name}}Tool.Name) {
-  s.AddTool({{$tool_name}}Tool, func(ctx context.Context, request *runtime.CallToolRequest) (*runtime.CallToolResult, error) {
-    var req {{$tool_val.RequestType}}
-
-    message := request.Arguments
-
-    // Extract extra properties if configured
-    for _, prop := range config.ExtraProperties {
-      if propVal, ok := message[prop.Name]; ok {
-        ctx = context.WithValue(ctx, prop.ContextKey, propVal)
-      }
-    }
-
-    if err := runtime.DecodeArguments(req.ProtoReflect().Descriptor(), message); err != nil {
-      return runtime.NewToolResultError(err.Error()), nil
-    }
-
-    marshaled, err := json.Marshal(message)
-    if err != nil {
-      return nil, err
-    }
-
-    if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(marshaled, &req); err != nil {
-      return nil, err
-    }
-
-    resp, err := client.{{$tool_name}}(ctx, &req)
-    if err != nil {
-      return runtime.HandleError(err)
-    }
-
-    structured, err := runtime.EncodeMessage(resp)
-    if err != nil {
-      return nil, err
-    }
-    return runtime.NewToolResultJSON(structured), nil
-  })
+    s.AddTool({{$tool_name}}Tool.MCP(), runtime.Handle(config, func(ctx context.Context, req *{{$tool_val.RequestType}}) (*{{$tool_val.ResponseType}}, error) {
+      return client.{{$tool_name}}(ctx, req)
+    }))
   }
   {{- end }}
 }
 {{- end }}
-
-
 `
+
+// toolLiteral renders a runtime.Tool as a Go composite literal. It does not
+// use %#v because that prints Go-version-dependent type names (for example
+// jsontext.Value instead of json.RawMessage), which made generated output
+// depend on the toolchain that ran the generator.
+func toolLiteral(t runtime.Tool) string {
+	return fmt.Sprintf("runtime.Tool{Name: %q, Description: %q, RawInputSchema: json.RawMessage(%q), RawOutputSchema: json.RawMessage(%q)}",
+		t.Name, t.Description, string(t.RawInputSchema), string(t.RawOutputSchema))
+}
 
 type TplParams struct {
 	PackageName string
@@ -327,7 +194,7 @@ func (g *FileGenerator) Generate(packageSuffix string) {
 	}
 
 	fileTpl := fileTemplate
-	tpl, err := template.New("gen").Parse(fileTpl)
+	tpl, err := template.New("gen").Funcs(template.FuncMap{"toolLiteral": toolLiteral}).Parse(fileTpl)
 	if err != nil {
 		g.gen.Error(err)
 		return

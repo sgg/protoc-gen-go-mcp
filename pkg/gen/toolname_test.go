@@ -10,8 +10,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/descriptorpb"
 
-	mcpv1 "github.com/redpanda-data/protoc-gen-go-mcp/pkg/mcpv1"
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime"
+	mcpv1 "github.com/sgg/protoc-gen-go-mcp/pkg/mcpv1"
 )
 
 // methodSpec describes one method of a test service; a non-nil
@@ -124,14 +123,6 @@ func TestToolNameForMethod(t *testing.T) {
 	}
 }
 
-type collectingServer struct {
-	tools []runtime.Tool
-}
-
-func (c *collectingServer) AddTool(tool runtime.Tool, _ runtime.ToolHandler) {
-	c.tools = append(c.tools, tool)
-}
-
 // Duplicate configured names within a service: the first registration
 // keeps the configured name, the second falls back to its derived name
 // (unique by construction) — nothing is silently dropped or
@@ -141,16 +132,15 @@ func TestRegisterService_DuplicateConfiguredNamesFallBack(t *testing.T) {
 		"AlphaThing": "same_name",
 		"BetaThing":  "same_name",
 	})
-	srv := &collectingServer{}
-	RegisterService(srv, sd, func(_ context.Context, _ protoreflect.MethodDescriptor, _ proto.Message) (proto.Message, error) {
+	tools := listTools(t, connectService(t, sd, func(_ context.Context, _ protoreflect.MethodDescriptor, _ proto.Message) (proto.Message, error) {
 		return nil, nil
-	}, RegisterServiceOptions{})
+	}, RegisterServiceOptions{}))
 
-	if len(srv.tools) != 2 {
-		t.Fatalf("expected 2 tools, got %d", len(srv.tools))
+	if len(tools) != 2 {
+		t.Fatalf("expected 2 tools, got %d", len(tools))
 	}
 	got := map[string]bool{}
-	for _, tool := range srv.tools {
+	for _, tool := range tools {
 		got[tool.Name] = true
 	}
 	if !got["same_name"] {
@@ -189,16 +179,15 @@ func TestRegisterService_ConfiguredNameSquatsDerived(t *testing.T) {
 		{name: "alpha", toolName: proto.String("test_v1_svc_beta")},
 		{name: "beta"},
 	})
-	srv := &collectingServer{}
-	RegisterService(srv, sd, func(_ context.Context, _ protoreflect.MethodDescriptor, _ proto.Message) (proto.Message, error) {
+	tools := listTools(t, connectService(t, sd, func(_ context.Context, _ protoreflect.MethodDescriptor, _ proto.Message) (proto.Message, error) {
 		return nil, nil
-	}, RegisterServiceOptions{})
+	}, RegisterServiceOptions{}))
 
-	if len(srv.tools) != 2 {
-		t.Fatalf("expected 2 tools, got %d: %+v", len(srv.tools), srv.tools)
+	if len(tools) != 2 {
+		t.Fatalf("expected 2 tools, got %d: %+v", len(tools), tools)
 	}
 	names := map[string]int{}
-	for _, tool := range srv.tools {
+	for _, tool := range tools {
 		names[tool.Name]++
 	}
 	if names["test_v1_svc_beta"] != 1 {
@@ -217,11 +206,10 @@ func TestRegisterService_ConfiguredNameSquatsDerived(t *testing.T) {
 // Configured names flow through RegisterService for the normal case.
 func TestRegisterService_ConfiguredName(t *testing.T) {
 	sd := testService(t, map[string]string{"DoThing": "do_the_thing"})
-	srv := &collectingServer{}
-	RegisterService(srv, sd, func(_ context.Context, _ protoreflect.MethodDescriptor, _ proto.Message) (proto.Message, error) {
+	tools := listTools(t, connectService(t, sd, func(_ context.Context, _ protoreflect.MethodDescriptor, _ proto.Message) (proto.Message, error) {
 		return nil, nil
-	}, RegisterServiceOptions{})
-	if len(srv.tools) != 1 || srv.tools[0].Name != "do_the_thing" {
-		t.Fatalf("expected tool do_the_thing, got %+v", srv.tools)
+	}, RegisterServiceOptions{}))
+	if len(tools) != 1 || tools[0].Name != "do_the_thing" {
+		t.Fatalf("expected tool do_the_thing, got %+v", tools)
 	}
 }

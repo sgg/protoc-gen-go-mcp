@@ -12,11 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// Package main demonstrates using protoc-gen-go-mcp with the official
-// modelcontextprotocol/go-sdk MCP library instead of mark3labs/mcp-go.
-//
-// The generated code is MCP-library-agnostic. You pick the library at
-// server creation time by choosing the right adapter package.
+// Package main demonstrates serving a generated gRPC-to-MCP binding over
+// stdio with the official modelcontextprotocol/go-sdk.
 package main
 
 import (
@@ -24,29 +21,20 @@ import (
 	"fmt"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/runtime/gosdk"
-	testdata "github.com/redpanda-data/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
-	"github.com/redpanda-data/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata/testdatamcp"
+	testdata "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata/testdatamcp"
 )
 
 func main() {
-	// Create MCP server using the official go-sdk adapter.
-	// raw is the *mcp.Server for transport setup,
-	// s is the runtime.MCPServer for tool registration.
-	raw, s := gosdk.NewServer(
-		"Example gRPC-MCP server (official go-sdk)",
-		"1.0.0",
-	)
+	s := mcp.NewServer(&mcp.Implementation{
+		Name:    "Example gRPC-MCP server",
+		Version: "1.0.0",
+	}, nil)
 
-	srv := testServer{}
-
-	// Register handlers - same generated code, different MCP library.
-	testdatamcp.RegisterTestServiceHandler(s, &srv)
+	testdatamcp.RegisterTestServiceHandler(s, &testServer{})
 
 	fmt.Println("Serving over stdio with modelcontextprotocol/go-sdk")
-
-	// Run the server over stdio using the go-sdk transport.
-	if err := raw.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
+	if err := s.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
 		fmt.Printf("Server error: %v\n", err)
 	}
 }

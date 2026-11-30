@@ -23,7 +23,7 @@ import (
 
 	// Blank-import proto packages so their file descriptors (with correct
 	// go_package from buf managed mode) are registered in GlobalFiles.
-	_ "github.com/redpanda-data/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
+	_ "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
 
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
@@ -55,9 +55,9 @@ var goldenProtoFiles = []string{
 //   - A FileDescriptorSet binary (gen/descriptors.binpb, produced by
 //     buf build) provides source_code_info so that method comments end up
 //     as tool descriptions in the generated code.
-func TestGoldenGeneration(t *testing.T) {
-	g := NewWithT(t)
-
+//
+// runGenerator re-runs the code generator in-process over goldenProtoFiles.
+func runGenerator(g Gomega) *pluginpb.CodeGeneratorResponse {
 	// Load source_code_info from the buf-built descriptor set.
 	srcInfoByPath := loadSourceCodeInfo(g)
 
@@ -66,7 +66,7 @@ func TestGoldenGeneration(t *testing.T) {
 	filesByPath := map[string]*descriptorpb.FileDescriptorProto{}
 	var collectDeps func(protoreflect.FileDescriptor)
 	collectDeps = func(fd protoreflect.FileDescriptor) {
-		p := string(fd.Path())
+		p := fd.Path()
 		if _, ok := filesByPath[p]; ok {
 			return
 		}
@@ -114,6 +114,12 @@ func TestGoldenGeneration(t *testing.T) {
 	resp := plugin.Response()
 	g.Expect(resp.GetError()).To(BeEmpty())
 	g.Expect(resp.File).ToNot(BeEmpty(), "generator produced no output files")
+	return resp
+}
+
+func TestGoldenGeneration(t *testing.T) {
+	g := NewWithT(t)
+	resp := runGenerator(g)
 
 	// Compare each output file against its checked-in golden copy.
 	for _, rf := range resp.File {
@@ -144,14 +150,8 @@ func loadSourceCodeInfo(g Gomega) map[string]*descriptorpb.SourceCodeInfo {
 }
 
 // testdataPath resolves a path relative to pkg/testdata/.
-// In Bazel, files are in runfiles; in go test, they're relative to the
-// test package directory.
+// go test runs in the package directory, so the path is relative to it.
 func testdataPath(rel string) string {
-	// Bazel runfiles path.
-	if runfiles := os.Getenv("TEST_SRCDIR"); runfiles != "" {
-		ws := os.Getenv("TEST_WORKSPACE")
-		return filepath.Join(runfiles, ws, "pkg/testdata", rel)
-	}
 	return filepath.Join("..", "testdata", rel)
 }
 
@@ -176,4 +176,15 @@ func topoSort(files map[string]*descriptorpb.FileDescriptorProto) []*descriptorp
 		visit(path)
 	}
 	return sorted
+}
+
+// Connect is not supported by this fork: generated code must not mention it.
+func TestGeneratedCodeHasNoConnect(t *testing.T) {
+	g := NewWithT(t)
+	for _, rf := range runGenerator(g).File {
+		content := rf.GetContent()
+		g.Expect(content).ToNot(ContainSubstring("connectrpc.com/connect"), rf.GetName())
+		g.Expect(content).ToNot(ContainSubstring("ForwardToConnect"), rf.GetName())
+		g.Expect(content).ToNot(MatchRegexp(`Connect\w+Client`), rf.GetName())
+	}
 }

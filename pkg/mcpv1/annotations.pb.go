@@ -7,12 +7,11 @@
 package mcpv1
 
 import (
-	reflect "reflect"
-	unsafe "unsafe"
-
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	descriptorpb "google.golang.org/protobuf/types/descriptorpb"
+	reflect "reflect"
+	unsafe "unsafe"
 )
 
 const (
@@ -42,9 +41,9 @@ var (
 	// long. Set this option to publish the method under a stable,
 	// human-chosen name instead, e.g.:
 	//
-	//	rpc GetEquityResearchReport(...) returns (...) {
-	//	  option (mcp.v1.tool_name) = "get_equity_research_report";
-	//	}
+	//   rpc GetEquityResearchReport(...) returns (...) {
+	//     option (mcp.v1.tool_name) = "get_equity_research_report";
+	//   }
 	//
 	// The value must match ^[a-z_][a-z0-9_-]{0,63}$ — lowercase
 	// snake/kebab case within every LLM provider's function-name rules
@@ -66,12 +65,11 @@ var File_mcp_v1_annotations_proto protoreflect.FileDescriptor
 const file_mcp_v1_annotations_proto_rawDesc = "" +
 	"\n" +
 	"\x18mcp/v1/annotations.proto\x12\x06mcp.v1\x1a google/protobuf/descriptor.proto:=\n" +
-	"\ttool_name\x12\x1e.google.protobuf.MethodOptions\x18\xb0\xcb\x03 \x01(\tR\btoolNameB<Z:github.com/redpanda-data/protoc-gen-go-mcp/pkg/mcpv1;mcpv1b\x06proto3"
+	"\ttool_name\x12\x1e.google.protobuf.MethodOptions\x18\xb0\xcb\x03 \x01(\tR\btoolNameB2Z0github.com/sgg/protoc-gen-go-mcp/pkg/mcpv1;mcpv1b\x06proto3"
 
 var file_mcp_v1_annotations_proto_goTypes = []any{
 	(*descriptorpb.MethodOptions)(nil), // 0: google.protobuf.MethodOptions
 }
-
 var file_mcp_v1_annotations_proto_depIdxs = []int32{
 	0, // 0: mcp.v1.tool_name:extendee -> google.protobuf.MethodOptions
 	1, // [1:1] is the sub-list for method output_type
