@@ -245,7 +245,17 @@ func (g *FileGenerator) Generate(packageSuffix string) {
 			}
 			tools[svc.GoName+"_"+meth.GoName] = tool
 		}
-		services[string(svc.Desc.Name())] = s
+		// n.b. a service with no unary methods would emit empty interfaces and
+		// no-op Register functions, and leave the template's imports unused
+		// when it is the only service in the file.
+		if len(s) > 0 {
+			services[string(svc.Desc.Name())] = s
+		}
+	}
+
+	if len(services) == 0 {
+		g.gf.Skip()
+		return
 	}
 
 	params := TplParams{
