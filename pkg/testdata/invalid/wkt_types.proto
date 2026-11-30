@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package invalid;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
+
+option go_package = "example.com/invalid;invalid";
+
+// Each service has one unary RPC whose request or response is a well-known
+// type with no JSON object form, except ObjectOK. Compiled at test time; not
+// part of the buf module, so `just generate` never sees it.
+
+service TimestampRequest {
+  rpc Get(google.protobuf.Timestamp) returns (google.protobuf.Empty);
+}
+
+service StringValueResponse {
+  rpc Get(google.protobuf.Empty) returns (google.protobuf.StringValue);
+}
+
+service ValueRequest {
+  rpc Get(google.protobuf.Value) returns (google.protobuf.Empty);
+}
+
+service ListValueRequest {
+  rpc Get(google.protobuf.ListValue) returns (google.protobuf.Empty);
+}
+
+service ObjectOK {
+  rpc Get(google.protobuf.Empty) returns (google.protobuf.Struct);
+}

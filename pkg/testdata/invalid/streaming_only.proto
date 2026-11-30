@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package invalid;
+
+import "google/protobuf/empty.proto";
+
+option go_package = "example.com/invalid;invalid";
+
+// Only streaming RPCs, so nothing is generated or registered. Compiled at
+// test time; not part of the buf module.
+
+service Stream {
+  rpc Watch(google.protobuf.Empty) returns (stream google.protobuf.Empty);
+  rpc Upload(stream google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc Chat(stream google.protobuf.Empty) returns (stream google.protobuf.Empty);
+}

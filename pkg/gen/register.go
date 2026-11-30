@@ -71,9 +71,8 @@ type RegisterServiceOptions struct {
 // making it suitable for proxy/gateway scenarios where you don't have the
 // generated types at compile time.
 //
-// It returns an error, registering nothing, when two methods resolve to the
-// same tool name, as the static generator does. Derived names are unique, so
-// that only happens through the (mcp.v1.tool_name) option.
+// It validates the whole service first and returns an error, registering
+// nothing, if any method cannot be exposed as a tool.
 func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler Handler, opts RegisterServiceOptions) error {
 	if opts.NewMessage == nil {
 		opts.NewMessage = DynamicNewMessage
@@ -91,6 +90,9 @@ func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler H
 		// Skip streaming methods
 		if method.IsStreamingClient() || method.IsStreamingServer() {
 			continue
+		}
+		if err := ValidateMethodTypes(method); err != nil {
+			return err
 		}
 		name := ToolNameForMethod(method)
 		if prev, dup := names[name]; dup {

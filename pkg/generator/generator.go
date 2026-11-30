@@ -218,6 +218,11 @@ func (g *FileGenerator) Generate(packageSuffix string) {
 				continue
 			}
 
+			if err := gen.ValidateMethodTypes(meth.Desc); err != nil {
+				g.gen.Error(err)
+				return
+			}
+
 			comment := string(meth.Comments.Leading)
 
 			// A configured (mcp.v1.tool_name) must be valid on every

@@ -120,7 +120,8 @@ A method's leading proto comment becomes the tool description.
 
 ## Limitations
 
-- Only unary RPCs become tools. Streaming methods are skipped.
+- Only unary RPCs become tools. Streaming methods are skipped, and a service with no unary methods generates nothing.
+- A request or response that is a well-known type with no JSON object form (`Timestamp`, `Duration`, `FieldMask`, `Value`, `ListValue`, and the wrapper types such as `StringValue`) is rejected at generation time, and by `gen.RegisterService`, because MCP tool arguments and results must be objects. Wrap the value in a message. `Empty`, `Struct` and `Any` are fine.
 - Interceptors are bypassed when you register a service implementation directly.
 - A oneof member named `which` is rejected at generation time because it collides with the discriminator.
 - Recursive messages lose field-level detail beyond 3 levels.
