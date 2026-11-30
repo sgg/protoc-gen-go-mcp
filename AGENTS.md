@@ -1,5 +1,7 @@
 # protoc-gen-go-mcp
 
+Guidance for coding agents and contributors working in this repository.
+
 Protoc plugin and runtime library that generate MCP (Model Context Protocol) tool bindings from gRPC service definitions. Targets `modelcontextprotocol/go-sdk` only. Hard fork of redpanda-data/protoc-gen-go-mcp.
 
 ## Build and test
