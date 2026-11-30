@@ -5,6 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+	"github.com/sgg/protoc-gen-go-mcp/internal/mcptest"
+
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -123,31 +126,27 @@ func TestToolNameForMethod(t *testing.T) {
 	}
 }
 
-// Duplicate configured names within a service: the first registration
-// keeps the configured name, the second falls back to its derived name
-// (unique by construction) — nothing is silently dropped or
-// overwritten.
-func TestRegisterService_DuplicateConfiguredNamesFallBack(t *testing.T) {
+// Duplicate configured names within a service are an error, as in the static
+// generator, and nothing is registered.
+func TestRegisterService_DuplicateConfiguredNamesError(t *testing.T) {
 	sd := testService(t, map[string]string{
 		"AlphaThing": "same_name",
 		"BetaThing":  "same_name",
 	})
-	tools := listTools(t, connectService(t, sd, func(_ context.Context, _ protoreflect.MethodDescriptor, _ proto.Message) (proto.Message, error) {
-		return nil, nil
-	}, RegisterServiceOptions{}))
-
-	if len(tools) != 2 {
-		t.Fatalf("expected 2 tools, got %d", len(tools))
+	var err error
+	session := mcptest.Connect(t, func(s *mcp.Server) {
+		err = RegisterService(s, sd, nil, RegisterServiceOptions{})
+	})
+	if err == nil {
+		t.Fatal("expected a duplicate tool name error")
 	}
-	got := map[string]bool{}
-	for _, tool := range tools {
-		got[tool.Name] = true
+	for _, want := range []string{`"same_name"`, "AlphaThing", "BetaThing"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q should mention %s", err, want)
+		}
 	}
-	if !got["same_name"] {
-		t.Errorf("first method should keep the configured name, got %v", got)
-	}
-	if !got["test_v1_TestService_BetaThing"] {
-		t.Errorf("second method should fall back to its derived name, got %v", got)
+	if tools := listTools(t, session); len(tools) != 0 {
+		t.Errorf("a failed registration must register no tools, got %d", len(tools))
 	}
 }
 
@@ -169,38 +168,19 @@ func TestConfiguredToolName_ExplicitEmpty(t *testing.T) {
 	}
 }
 
-// A configured name squatting on a later method's derived name must
-// not defeat the fallback: the later method gets a numeric suffix, and
-// AddTool is never called twice with one name (Codex finding).
-// Squatting requires the derived name to be lowercase, hence the
-// lowercase service/method identifiers.
-func TestRegisterService_ConfiguredNameSquatsDerived(t *testing.T) {
+// A configured name squatting on a later method's derived name is a
+// duplicate like any other. Squatting requires the derived name to be
+// lowercase, hence the lowercase service/method identifiers.
+func TestRegisterService_ConfiguredNameSquatsDerivedError(t *testing.T) {
 	sd := testServiceProto(t, "svc", []methodSpec{
 		{name: "alpha", toolName: proto.String("test_v1_svc_beta")},
 		{name: "beta"},
 	})
-	tools := listTools(t, connectService(t, sd, func(_ context.Context, _ protoreflect.MethodDescriptor, _ proto.Message) (proto.Message, error) {
-		return nil, nil
-	}, RegisterServiceOptions{}))
-
-	if len(tools) != 2 {
-		t.Fatalf("expected 2 tools, got %d: %+v", len(tools), tools)
-	}
-	names := map[string]int{}
-	for _, tool := range tools {
-		names[tool.Name]++
-	}
-	if names["test_v1_svc_beta"] != 1 {
-		t.Errorf("squatted name should appear exactly once, got %v", names)
-	}
-	if names["test_v1_svc_beta_2"] != 1 {
-		t.Errorf("squatted-out method should get a numeric suffix, got %v", names)
-	}
-	for n, c := range names {
-		if c > 1 {
-			t.Fatalf("AddTool called twice with %q", n)
+	mcptest.Connect(t, func(s *mcp.Server) {
+		if err := RegisterService(s, sd, nil, RegisterServiceOptions{}); err == nil {
+			t.Error("expected a duplicate tool name error")
 		}
-	}
+	})
 }
 
 // Configured names flow through RegisterService for the normal case.

@@ -97,7 +97,7 @@ func TestRTT_DynamicPath(t *testing.T) {
 	}
 
 	s := mcptest.Connect(t, func(m *mcp.Server) {
-		gen.RegisterService(m, sd, handler, gen.RegisterServiceOptions{})
+		g.Expect(gen.RegisterService(m, sd, handler, gen.RegisterServiceOptions{})).To(Succeed())
 	})
 
 	t.Run("input oneof decodes onto dynamicpb", func(t *testing.T) {

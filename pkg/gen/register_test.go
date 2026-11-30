@@ -48,7 +48,9 @@ func newTestMessage(md protoreflect.MessageDescriptor) proto.Message {
 func connectService(t *testing.T, sd protoreflect.ServiceDescriptor, handler Handler, opts RegisterServiceOptions) *mcp.ClientSession {
 	t.Helper()
 	return mcptest.Connect(t, func(s *mcp.Server) {
-		RegisterService(s, sd, handler, opts)
+		if err := RegisterService(s, sd, handler, opts); err != nil {
+			t.Fatalf("RegisterService: %v", err)
+		}
 	})
 }
 

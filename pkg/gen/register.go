@@ -17,7 +17,6 @@ package gen
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
@@ -71,48 +70,44 @@ type RegisterServiceOptions struct {
 // Unlike the generated code, this works at runtime with any service descriptor,
 // making it suitable for proxy/gateway scenarios where you don't have the
 // generated types at compile time.
-func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler Handler, opts RegisterServiceOptions) {
+//
+// It returns an error, registering nothing, when two methods resolve to the
+// same tool name, as the static generator does. Derived names are unique, so
+// that only happens through the (mcp.v1.tool_name) option.
+func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler Handler, opts RegisterServiceOptions) error {
 	if opts.NewMessage == nil {
 		opts.NewMessage = DynamicNewMessage
 	}
 	schemaOpts := SchemaOptions{}
 	cfg := &runtime.Config{ExtraProperties: opts.ExtraProperties}
-	seenNames := map[string]bool{}
 
-	for i := 0; i < sd.Methods().Len(); i++ {
+	// Resolve every name before registering anything so a duplicate leaves
+	// the server untouched. Filtered-out tools still count, so the outcome
+	// does not depend on the filter.
+	var methods []protoreflect.MethodDescriptor
+	names := map[string]protoreflect.FullName{}
+	for i := range sd.Methods().Len() {
 		method := sd.Methods().Get(i)
-
 		// Skip streaming methods
 		if method.IsStreamingClient() || method.IsStreamingServer() {
 			continue
 		}
+		name := ToolNameForMethod(method)
+		if prev, dup := names[name]; dup {
+			return fmt.Errorf("duplicate tool name %q in service %s: claimed by both %s and %s", name, sd.FullName(), prev, method.FullName())
+		}
+		names[name] = method.FullName()
+		methods = append(methods, method)
+	}
 
+	for _, method := range methods {
 		comment := ""
 		if opts.CommentProvider != nil {
 			comment = opts.CommentProvider(method)
 		}
 
-		// Resolve the tool name: the (mcp.v1.tool_name) option when set
-		// and valid, else the derived form. A configured name that
-		// collides with one already registered for this service falls
-		// back to the derived form, and if a configured name on an
-		// earlier method squatted on THIS method's derived name, a
-		// numeric suffix de-collides — AddTool is never called twice
-		// with the same name and nothing is silently dropped.
-		toolName := ToolNameForMethod(method)
-		if seenNames[toolName] {
-			toolName = MangleHeadIfTooLong(
-				strings.ReplaceAll(string(method.FullName()), ".", "_"),
-				64,
-			)
-			for base, i := toolName, 2; seenNames[toolName]; i++ {
-				toolName = MangleHeadIfTooLong(fmt.Sprintf("%s_%d", base, i), 64)
-			}
-		}
-		seenNames[toolName] = true
-
 		tool := runtime.Tool{
-			Name:            toolName,
+			Name:            ToolNameForMethod(method),
 			Description:     CleanComment(comment),
 			RawInputSchema:  marshalTopLevelSchema(method.Input(), schemaOpts),
 			RawOutputSchema: marshalTopLevelSchema(method.Output(), schemaOpts),
@@ -140,4 +135,5 @@ func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler H
 			},
 		))
 	}
+	return nil
 }

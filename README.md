@@ -74,10 +74,12 @@ The value must match `^[a-z_][a-z0-9_-]{0,63}$`. Generation fails on an invalid 
 `gen.RegisterService` registers any `protoreflect.ServiceDescriptor` at runtime, with no generated code (a gateway or proxy that only has a descriptor set):
 
 ```go
-gen.RegisterService(s, serviceDescriptor, func(ctx context.Context, m protoreflect.MethodDescriptor, req proto.Message) (proto.Message, error) {
+err := gen.RegisterService(s, serviceDescriptor, func(ctx context.Context, m protoreflect.MethodDescriptor, req proto.Message) (proto.Message, error) {
     // forward to your backend
 }, gen.RegisterServiceOptions{})
 ```
+
+It returns an error, registering nothing, if two methods resolve to the same tool name.
 
 Messages are `dynamicpb` unless you supply `NewMessage`.
 
