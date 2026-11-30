@@ -1,7 +1,9 @@
 package runtime
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -14,7 +16,8 @@ import (
 
 // StatusResult converts an error from a gRPC call or handler into an IsError
 // tool result whose text is {"code","message","details"}. The code is the
-// google.rpc.Code name (UNKNOWN for errors that carry no status). Wrapped
+// google.rpc.Code name (UNKNOWN for errors that carry no status, except context
+// deadline and cancellation errors, which map to their own codes). Wrapped
 // status errors keep their full message. StatusResult(nil) returns nil.
 func StatusResult(err error) *mcp.CallToolResult {
 	if err == nil {
@@ -26,6 +29,10 @@ func StatusResult(err error) *mcp.CallToolResult {
 	if st, ok := status.FromError(err); ok {
 		p := st.Proto()
 		code, message, details = p.GetCode(), p.GetMessage(), p.GetDetails()
+	} else if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		// Handlers that return ctx.Err() carry no gRPC status; map them the way
+		// gRPC itself does. The full error text (including wrapping) is kept.
+		code = int32(status.FromContextError(err).Code())
 	}
 
 	name, known := rpccode.Code_name[code]

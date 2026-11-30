@@ -1,6 +1,7 @@
 package runtime
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -144,6 +145,31 @@ func TestStatusResult_MessageEdgeCases(t *testing.T) {
 			b := decodeStatus(g, res.Content[0].(*mcp.TextContent).Text)
 			g.Expect(b.Code).To(Equal("INTERNAL"))
 			g.Expect(b.Message).To(Equal(msg))
+		})
+	}
+}
+
+func TestStatusResult_ContextErrors(t *testing.T) {
+	cases := map[string]struct {
+		err  error
+		code string
+		msg  string
+	}{
+		"deadline exceeded":         {context.DeadlineExceeded, "DEADLINE_EXCEEDED", "deadline exceeded"},
+		"canceled":                  {context.Canceled, "CANCELLED", "canceled"}, //nolint:misspell // google.rpc.Code spelling
+		"wrapped deadline exceeded": {fmt.Errorf("calling backend: %w", context.DeadlineExceeded), "DEADLINE_EXCEEDED", "calling backend"},
+		"wrapped canceled":          {fmt.Errorf("calling backend: %w", context.Canceled), "CANCELLED", "calling backend"}, //nolint:misspell
+		// A real gRPC status is authoritative even if a context error is in the chain.
+		"grpc status wins": {status.Error(codes.Unavailable, "backend down"), "UNAVAILABLE", "backend down"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			g := NewWithT(t)
+			res := StatusResult(tc.err)
+			g.Expect(res.IsError).To(BeTrue())
+			b := decodeStatus(g, res.Content[0].(*mcp.TextContent).Text)
+			g.Expect(b.Code).To(Equal(tc.code))
+			g.Expect(b.Message).To(ContainSubstring(tc.msg))
 		})
 	}
 }
