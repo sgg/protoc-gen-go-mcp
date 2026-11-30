@@ -20,10 +20,10 @@ managed:
 inputs:
   - directory: proto
 plugins:
-  - local: ../../.bin/protoc-gen-go
+  - local: ["go","tool","protoc-gen-go"]
     out: ./gen/go
     opt: paths=source_relative
-  - local: ../../.bin/protoc-gen-go-grpc
+  - local: ["go","tool","protoc-gen-go-grpc"]
     out: ./gen/go
     opt:
     - paths=source_relative

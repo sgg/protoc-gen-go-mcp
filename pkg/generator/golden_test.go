@@ -58,7 +58,6 @@ var goldenProtoFiles = []string{
 //
 // runGenerator re-runs the code generator in-process over goldenProtoFiles.
 func runGenerator(g Gomega) *pluginpb.CodeGeneratorResponse {
-
 	// Load source_code_info from the buf-built descriptor set.
 	srcInfoByPath := loadSourceCodeInfo(g)
 

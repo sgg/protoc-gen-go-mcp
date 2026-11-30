@@ -14,7 +14,7 @@ just vendor-protos   # re-fetch pkg/testdata/third_party from the BSR (pinned co
 cd conformancetest && go test ./...   # offline per-provider schema checks (nested module)
 ```
 
-`just generate` needs buf and Go but no network (it also copies proto/mcp/v1/annotations.proto into the test module; that copy is untracked): third-party protos (google/api/field_behavior, buf/validate) are vendored in `pkg/testdata/third_party/`. Protoc plugins run locally and are pinned (`just tools` builds them into `.bin/`). CI fails if `just generate` leaves a diff.
+`just generate` needs buf and Go but no network (it also copies proto/mcp/v1/annotations.proto into the test module; that copy is untracked): third-party protos (google/api/field_behavior, buf/validate) are vendored in `pkg/testdata/third_party/`. Protoc plugins and gofumpt are `tool` directives in go.mod (`go tool protoc-gen-go`, ...), so versions are pinned there. CI fails if `just generate` leaves a diff.
 
 ## Layout
 

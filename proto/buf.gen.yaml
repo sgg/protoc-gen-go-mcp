@@ -1,5 +1,5 @@
 version: v2
 plugins:
-  - local: ../.bin/protoc-gen-go
+  - local: ["go","tool","protoc-gen-go"]
     out: ../pkg
     opt: module=github.com/sgg/protoc-gen-go-mcp/pkg
