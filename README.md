@@ -133,6 +133,7 @@ just test       # go test -race ./...
 just lint       # golangci-lint run
 just generate   # regenerate test protos, golden *.pb.mcp.go files and descriptors.binpb
 just fmt        # gofumpt (excludes generated code)
+just vendor-protos  # re-fetch vendored third-party protos (needs network)
 ```
 
 Schema checks against the OpenAI, Anthropic and Google tool-schema rules live in a separate module: `cd conformancetest && go test ./...`.

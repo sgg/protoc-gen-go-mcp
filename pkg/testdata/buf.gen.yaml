@@ -5,10 +5,12 @@ managed:
     - file_option: go_package_prefix
       value: github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go
   disable:
+    # Vendored third-party protos keep their real go_package so imports
+    # resolve to the published Go packages (genproto, protovalidate).
     - file_option: go_package
-      module: buf.build/googleapis/googleapis
+      path: google/api/field_behavior.proto
     - file_option: go_package
-      module: buf.build/bufbuild/protovalidate
+      path: buf/validate/validate.proto
     # The vendored annotations proto must keep its real go_package
     # (pkg/mcpv1) so generated testdata code never registers a second
     # copy of mcp/v1/annotations.proto; its Go output is deleted after

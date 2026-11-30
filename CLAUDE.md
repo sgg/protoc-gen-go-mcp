@@ -10,10 +10,11 @@ just test        # go test -race ./...
 just lint        # golangci-lint run
 just generate    # regenerate test protos, golden *.pb.mcp.go, descriptors.binpb
 just fmt         # gofumpt, excludes generated code
+just vendor-protos   # re-fetch pkg/testdata/third_party from the BSR (pinned commits)
 cd conformancetest && go test ./...   # offline per-provider schema checks (nested module)
 ```
 
-`just generate` needs buf and Go. Protoc plugins run locally and are pinned (`just tools` builds them into `.bin/`). CI fails if `just generate` leaves a diff.
+`just generate` needs buf and Go but no network: third-party protos (google/api/field_behavior, buf/validate) are vendored in `pkg/testdata/third_party/`. Protoc plugins run locally and are pinned (`just tools` builds them into `.bin/`). CI fails if `just generate` leaves a diff.
 
 ## Layout
 
