@@ -25,9 +25,7 @@ go.work.sum
 .env
 /.build
 
-/examples/basic/basic
-/examples/openai-compat/openai-compat
-/examples/dynamic/dynamic
+/examples/gosdk/gosdk
 pkg/testdata/gen/go/buf/
 pkg/testdata/gen/go/mcp/
 # Copied from proto/mcp/v1 by `just generate`
