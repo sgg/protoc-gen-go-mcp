@@ -34,9 +34,33 @@ func TestRegister_PanicOnNilNewMessage(t *testing.T) {
 	g.Expect(mcptest.Text(t, res)).To(Equal("internal error: request message could not be constructed"))
 }
 
+// Omitted (nil) arguments are treated as an empty object, and with a required
+// extra property configured must not panic. The handler still runs; the
+// property's absence is the handler's concern.
+func TestRegister_NilArguments_WithExtraProperties(t *testing.T) {
+	g := NewWithT(t)
+
+	type apiKeyCtx struct{}
+	var gotKey any
+	handler := func(ctx context.Context, method protoreflect.MethodDescriptor, req proto.Message) (proto.Message, error) {
+		gotKey = ctx.Value(apiKeyCtx{})
+		return newTestMessage(method.Output()), nil
+	}
+	s := connectService(t, testServiceDescriptor(), handler, RegisterServiceOptions{
+		NewMessage: newTestMessage,
+		ExtraProperties: []runtime.ExtraProperty{
+			{Name: "api_key", Description: "API key", Required: true, ContextKey: apiKeyCtx{}},
+		},
+	})
+
+	res := mcptest.Call(t, s, "testdata_TestService_GetItem", nil)
+	g.Expect(res.IsError).To(BeFalse(), mcptest.Text(t, res))
+	g.Expect(gotKey).To(BeNil())
+}
+
 // Arguments that are not a JSON object must not reach the handler and must be
 // reported to the model as an error result.
-func TestRegister_PanicOnNilArguments_WithExtraProperties(t *testing.T) {
+func TestRegister_NonObjectArguments_WithExtraProperties(t *testing.T) {
 	g := NewWithT(t)
 
 	type apiKeyCtx struct{}

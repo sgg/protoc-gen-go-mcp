@@ -86,6 +86,24 @@ func TestStatusResult(t *testing.T) {
 		g.Expect(b.Details[0]).To(HaveKeyWithValue("reason", "R"))
 	})
 
+	t.Run("multiple details keep order and each type", func(t *testing.T) {
+		g := NewWithT(t)
+		st, err := status.New(codes.FailedPrecondition, "nope").WithDetails(
+			&errdetails.ResourceInfo{ResourceType: "item", ResourceName: "items/1", Description: "locked"},
+			&errdetails.ErrorInfo{Reason: "LOCKED", Domain: "example.com"},
+			&errdetails.RetryInfo{},
+		)
+		g.Expect(err).ToNot(HaveOccurred())
+		txt, _ := text(g, st.Err())
+		b := decodeStatus(g, txt)
+		g.Expect(b.Details).To(HaveLen(3))
+		g.Expect(b.Details[0]).To(HaveKeyWithValue("@type", "type.googleapis.com/google.rpc.ResourceInfo"))
+		g.Expect(b.Details[0]).To(HaveKeyWithValue("resourceName", "items/1"))
+		g.Expect(b.Details[1]).To(HaveKeyWithValue("@type", "type.googleapis.com/google.rpc.ErrorInfo"))
+		g.Expect(b.Details[1]).To(HaveKeyWithValue("reason", "LOCKED"))
+		g.Expect(b.Details[2]).To(HaveKeyWithValue("@type", "type.googleapis.com/google.rpc.RetryInfo"))
+	})
+
 	t.Run("html characters are not escaped", func(t *testing.T) {
 		g := NewWithT(t)
 		txt, _ := text(g, status.Error(codes.InvalidArgument, "a<b && c>d"))
