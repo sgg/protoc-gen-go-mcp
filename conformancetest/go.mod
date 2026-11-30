@@ -2,6 +2,8 @@ module github.com/sgg/protoc-gen-go-mcp/conformancetest
 
 go 1.26.1
 
+toolchain go1.27.0
+
 require (
 	github.com/redpanda-data/ai-sdk-go v0.0.0-20260529154443-413292e00db5
 	github.com/santhosh-tekuri/jsonschema/v5 v5.3.1
