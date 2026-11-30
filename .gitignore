@@ -23,7 +23,6 @@ go.work.sum
 
 # env file
 .env
-/.build
 
 /examples/gosdk/gosdk
 pkg/testdata/gen/go/buf/
