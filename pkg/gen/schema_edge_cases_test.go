@@ -2,7 +2,6 @@ package gen
 
 import (
 	"encoding/json"
-	"strings"
 	"testing"
 
 	. "github.com/onsi/gomega"
@@ -22,100 +21,6 @@ func roundTripSchema(schema map[string]any) map[string]any {
 		panic(err)
 	}
 	return out
-}
-
-func TestMangleHeadIfTooLong_EdgeCases(t *testing.T) {
-	tests := []struct {
-		name    string
-		input   string
-		maxLen  int
-		checkFn func(g Gomega, result string)
-	}{
-		{
-			name:   "negative maxLen returns empty",
-			input:  "anything",
-			maxLen: -1,
-			checkFn: func(g Gomega, result string) {
-				g.Expect(result).To(Equal(""))
-			},
-		},
-		{
-			name:   "maxLen 1 returns single char of hash",
-			input:  strings.Repeat("x", 100),
-			maxLen: 1,
-			checkFn: func(g Gomega, result string) {
-				g.Expect(result).To(HaveLen(1))
-			},
-		},
-		{
-			name:   "maxLen 10 returns exactly hash prefix",
-			input:  strings.Repeat("x", 100),
-			maxLen: 10,
-			checkFn: func(g Gomega, result string) {
-				g.Expect(result).To(HaveLen(10))
-			},
-		},
-		{
-			name:   "maxLen 11 returns hash prefix only (no room for separator + tail)",
-			input:  strings.Repeat("x", 100),
-			maxLen: 11,
-			checkFn: func(g Gomega, result string) {
-				// maxLen=11: hashPrefix=10, available = 11-10-1 = 0, so returns just hashPrefix
-				g.Expect(result).To(HaveLen(10))
-			},
-		},
-		{
-			name:   "maxLen 12 returns hash_X format",
-			input:  strings.Repeat("x", 100),
-			maxLen: 12,
-			checkFn: func(g Gomega, result string) {
-				g.Expect(result).To(HaveLen(12))
-				g.Expect(result).To(ContainSubstring("_"))
-			},
-		},
-		{
-			name:   "exact length is not mangled",
-			input:  strings.Repeat("a", 64),
-			maxLen: 64,
-			checkFn: func(g Gomega, result string) {
-				g.Expect(result).To(Equal(strings.Repeat("a", 64)))
-			},
-		},
-		{
-			name:   "one over is mangled",
-			input:  strings.Repeat("a", 65),
-			maxLen: 64,
-			checkFn: func(g Gomega, result string) {
-				g.Expect(len(result)).To(BeNumerically("<=", 64))
-				g.Expect(result).ToNot(Equal(strings.Repeat("a", 65)))
-			},
-		},
-		{
-			name:   "different inputs produce different mangles",
-			input:  "first_long_name_" + strings.Repeat("a", 100),
-			maxLen: 20,
-			checkFn: func(g Gomega, result string) {
-				other := MangleHeadIfTooLong("second_long_name_"+strings.Repeat("b", 100), 20)
-				g.Expect(result).ToNot(Equal(other))
-			},
-		},
-		{
-			name:   "empty input returns empty",
-			input:  "",
-			maxLen: 64,
-			checkFn: func(g Gomega, result string) {
-				g.Expect(result).To(Equal(""))
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			g := NewWithT(t)
-			result := MangleHeadIfTooLong(tt.input, tt.maxLen)
-			tt.checkFn(g, result)
-		})
-	}
 }
 
 func TestCleanComment_EdgeCases(t *testing.T) {
@@ -139,23 +44,6 @@ func TestCleanComment_EdgeCases(t *testing.T) {
 			g.Expect(CleanComment(tt.input)).To(Equal(tt.expected))
 		})
 	}
-}
-
-func TestBase36String_Deterministic(t *testing.T) {
-	g := NewWithT(t)
-
-	// Same input always produces same output
-	input := []byte("test input")
-	g.Expect(Base36String(input)).To(Equal(Base36String(input)))
-
-	// Different inputs produce different output
-	g.Expect(Base36String([]byte("a"))).ToNot(Equal(Base36String([]byte("b"))))
-
-	// Empty input
-	g.Expect(Base36String([]byte{})).To(Equal("0"))
-
-	// Single zero byte
-	g.Expect(Base36String([]byte{0})).To(Equal("0"))
 }
 
 func TestKindToType_AllKinds(t *testing.T) {
@@ -326,58 +214,4 @@ func TestMessageSchema_NoUnionKeywords(t *testing.T) {
 
 	// Regular non-oneof field is still in properties.
 	g.Expect(props).To(HaveKey("name"))
-}
-
-// Mangled names must be valid tool names on every provider. Gemini is
-// the strictest: the name must start with a letter or an underscore —
-// a base-36 hash prefix that starts with a digit broke Gemini-backed
-// agents outright (live failure: morningstar-securities
-// GetEquityResearchReport, 2026-06-10).
-func TestMangleHeadIfTooLong_GeminiSafeLeadingChar(t *testing.T) {
-	g := NewWithT(t)
-
-	// The exact name from the live failure: its hash starts with '5'.
-	const morningstar = "redpanda_mcps_morningstar_securities_v1_MorningstarSecuritiesService_GetEquityResearchReport"
-	got := MangleHeadIfTooLong(morningstar, 64)
-	g.Expect(got).To(HaveLen(64))
-	g.Expect(got).To(HaveSuffix("_MorningstarSecuritiesService_GetEquityResearchReport"))
-	first := got[0]
-	g.Expect(first >= 'a' && first <= 'z').To(BeTrue(),
-		"mangled name %q must start with a letter (Gemini requirement)", got)
-
-	// Deterministic across calls, and the exact expected rename:
-	// the old form was "5rl6rmshvl__..." — '5' maps to 'l'.
-	g.Expect(got).To(Equal("lrl6rmshvl__MorningstarSecuritiesService_GetEquityResearchReport"))
-
-	// The github_read hash also led with a digit ('6' -> 'm'), so its
-	// mangled name changes too — historically
-	// "64ghux5adn_github_read_v1_GitHubReadService_GetAuthenticatedUser".
-	const github = "redpanda_mcps_github_read_v1_GitHubReadService_GetAuthenticatedUser"
-	g.Expect(MangleHeadIfTooLong(github, 64)).To(Equal(
-		"m4ghux5adn_github_read_v1_GitHubReadService_GetAuthenticatedUser",
-	))
-}
-
-// Every mangled name, for any input, must satisfy the strictest
-// provider naming rule (Gemini): ^[a-zA-Z_][a-zA-Z0-9_.:-]*$.
-func TestMangleHeadIfTooLong_AlwaysProviderSafe(t *testing.T) {
-	g := NewWithT(t)
-	inputs := []string{
-		strings.Repeat("x", 100),
-		"0" + strings.Repeat("y", 100),
-		"redpanda_mcps_morningstar_securities_v1_MorningstarSecuritiesService_GetEquityResearchReport",
-		"redpanda_mcps_github_read_v1_GitHubReadService_GetAuthenticatedUser",
-		"a.b.c.d.e.f.g.h.i.j.k.l.m.n.o.p.q.r.s.t.u.v.w.x.y.z.a.b.c.d.e.f.g.h",
-	}
-	for _, in := range inputs {
-		for _, maxLen := range []int{1, 5, 10, 11, 20, 64} {
-			got := MangleHeadIfTooLong(in, maxLen)
-			if len(got) == 0 {
-				continue
-			}
-			first := got[0]
-			g.Expect((first >= 'a' && first <= 'z') || (first >= 'A' && first <= 'Z') || first == '_').To(BeTrue(),
-				"MangleHeadIfTooLong(%q, %d) = %q starts with %q", in, maxLen, got, string(first))
-		}
-	}
 }

@@ -185,7 +185,7 @@ func TestToolForMethod_EdgeCaseService(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			g.Expect(len(tool.Name)).To(BeNumerically("<=", 64))
+			g.Expect(len(tool.Name)).To(BeNumerically("<=", MaxToolNameLength))
 			g.Expect(tool.Description).To(HavePrefix("Test "))
 			// Input and output schemas are valid JSON with a plain object root
 			// and carry no top-level union keyword.

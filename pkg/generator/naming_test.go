@@ -21,7 +21,7 @@ func TestGenerateNaming(t *testing.T) {
 		{gen.ToolNamingServiceMethod, []string{
 			"get_dashboard",
 			"ToolNamingService_GetWidget",
-			gen.MangleHeadIfTooLong("ToolNamingService_"+longMethod, 64),
+			"ToolNamingService_" + longMethod,
 		}},
 		{gen.ToolNamingMethodOnly, []string{
 			"get_dashboard",

@@ -200,75 +200,6 @@ func TestCompat(t *testing.T) {
 	}
 }
 
-func TestMangleHeadIfTooLong(t *testing.T) {
-	tests := []struct {
-		name   string
-		input  string
-		maxLen int
-		check  func(*WithT, string)
-	}{
-		{
-			name:   "short name unchanged",
-			input:  "foo_bar",
-			maxLen: 64,
-			check: func(g *WithT, result string) {
-				g.Expect(result).To(Equal("foo_bar"))
-			},
-		},
-		{
-			name:   "exactly at limit",
-			input:  "a_very_long_name_that_is_exactly_at_the_limit_0123456789_abcdefg",
-			maxLen: 64,
-			check: func(g *WithT, result string) {
-				g.Expect(result).To(Equal("a_very_long_name_that_is_exactly_at_the_limit_0123456789_abcdefg"))
-			},
-		},
-		{
-			name:   "over limit gets mangled",
-			input:  "a_very_long_name_that_exceeds_the_limit_0123456789_abcdefghijklmnop",
-			maxLen: 64,
-			check: func(g *WithT, result string) {
-				g.Expect(len(result)).To(BeNumerically("<=", 64))
-				g.Expect(result).To(ContainSubstring("_"))
-			},
-		},
-		{
-			name:   "deterministic mangling",
-			input:  "some.very.long.package.name.with.many.dots.ServiceName.MethodName",
-			maxLen: 40,
-			check: func(g *WithT, result string) {
-				result2 := MangleHeadIfTooLong("some.very.long.package.name.with.many.dots.ServiceName.MethodName", 40)
-				g.Expect(result).To(Equal(result2))
-			},
-		},
-		{
-			name:   "preserves tail (most specific part)",
-			input:  "some_package_ServiceName_MethodName",
-			maxLen: 24,
-			check: func(g *WithT, result string) {
-				g.Expect(result).To(HaveSuffix("MethodName"))
-			},
-		},
-		{
-			name:   "very small maxLen",
-			input:  "abcdefghij",
-			maxLen: 6,
-			check: func(g *WithT, result string) {
-				// Should just return hash prefix
-				g.Expect(len(result)).To(Equal(6))
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			g := NewWithT(t)
-			result := MangleHeadIfTooLong(tt.input, tt.maxLen)
-			tt.check(g, result)
-		})
-	}
-}
-
 func TestCleanComment(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -290,15 +221,6 @@ func TestCleanComment(t *testing.T) {
 			g.Expect(cleanComment(tt.input)).To(Equal(tt.expected))
 		})
 	}
-}
-
-func TestBase36String(t *testing.T) {
-	g := NewWithT(t)
-	result := Base36String([]byte{0xde, 0xad, 0xbe, 0xef})
-	g.Expect(result).ToNot(BeEmpty())
-	// Different inputs should produce different outputs
-	result2 := Base36String([]byte{0xca, 0xfe, 0xba, 0xbe})
-	g.Expect(result).ToNot(Equal(result2))
 }
 
 func TestAllScalarTypes(t *testing.T) {

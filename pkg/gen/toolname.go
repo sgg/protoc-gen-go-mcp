@@ -12,22 +12,21 @@ import (
 	mcpv1 "github.com/sgg/protoc-gen-go-mcp/pkg/mcpv1"
 )
 
-// validToolName is lowercase snake/kebab case within every LLM
-// provider's function-name rules (Gemini requires a leading letter or
-// underscore, OpenAI restricts the charset, 64 is the strictest length
-// limit). Lowercase is enforced deliberately: derived names keep proto
-// casing, which is UpperCamel by proto style, so a lowercase-only
-// configured name is not mistaken for a derived one by downstream
-// de-mangling heuristics (e.g. aigw's toolname.Short). Services or rpcs
-// named in lowercase, against proto style, can produce a derived name
-// that looks configured, most easily under ToolNamingMethodOnly.
-var validToolName = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,63}$`)
+// MaxToolNameLength is the MCP specification's tool name length limit.
+const MaxToolNameLength = 128
 
-// ValidateToolName reports whether a configured tool name is usable on
-// every LLM provider.
+// validToolName follows the MCP specification's tool name rules
+// (2026-07-28, server/tools#tool-names): 1 to 128 characters, only ASCII
+// letters, digits, underscore, hyphen and dot. Names are case-sensitive.
+var validToolName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,128}$`)
+
+// ValidateToolName reports whether name is a valid MCP tool name.
 func ValidateToolName(name string) error {
+	if len(name) > MaxToolNameLength {
+		return fmt.Errorf("invalid tool name %q: %d characters, over the MCP limit of %d", name, len(name), MaxToolNameLength)
+	}
 	if !validToolName.MatchString(name) {
-		return fmt.Errorf("invalid tool name %q: must match %s (lowercase letter or underscore first; lowercase alphanumerics, underscores and dashes; max 64 chars)", name, validToolName)
+		return fmt.Errorf("invalid tool name %q: must be 1-%d characters of A-Z, a-z, 0-9, '_', '-' and '.'", name, MaxToolNameLength)
 	}
 	return nil
 }
@@ -59,7 +58,8 @@ const (
 	// dots replaced by underscores: "pkg_v1_ReportService_GetReport".
 	ToolNamingFullyQualified ToolNaming = iota
 	// ToolNamingServiceMethod uses "<Service>_<Method>":
-	// "ReportService_GetReport".
+	// "ReportService_GetReport". Same-named services in different
+	// packages produce the same names.
 	ToolNamingServiceMethod
 	// ToolNamingMethodOnly uses the method name: "GetReport". Names can
 	// collide across services; services registered on the same server
@@ -94,9 +94,10 @@ func ParseToolNaming(s string) (ToolNaming, error) {
 
 // ToolNameForMethod resolves the MCP tool name for a method: the
 // (mcp.v1.tool_name) option when set, otherwise the name derived by
-// naming, hash-truncated to 64 chars. A set but invalid option (including
-// an explicitly empty one) is an error, so neither the generator nor
-// dynamic registration publishes a provider-rejected or unintended name.
+// naming. A set but invalid option (including an explicitly empty one), or
+// a derived name over MaxToolNameLength, is an error, so neither the
+// generator nor dynamic registration publishes a name outside the MCP
+// specification.
 func ToolNameForMethod(method protoreflect.MethodDescriptor, naming ToolNaming) (string, error) {
 	if name, ok := ConfiguredToolName(method); ok {
 		if err := ValidateToolName(name); err != nil {
@@ -107,6 +108,8 @@ func ToolNameForMethod(method protoreflect.MethodDescriptor, naming ToolNaming) 
 	var derived string
 	switch naming {
 	case ToolNamingFullyQualified:
+		// Dots are valid in MCP tool names but rejected by some LLM
+		// providers' function-name rules, so derived names use '_'.
 		derived = strings.ReplaceAll(string(method.FullName()), ".", "_")
 	case ToolNamingServiceMethod:
 		derived = string(method.Parent().Name()) + "_" + string(method.Name())
@@ -115,5 +118,8 @@ func ToolNameForMethod(method protoreflect.MethodDescriptor, naming ToolNaming) 
 	default:
 		return "", fmt.Errorf("%s: unknown tool naming %v", method.FullName(), naming)
 	}
-	return MangleHeadIfTooLong(derived, 64), nil
+	if err := ValidateToolName(derived); err != nil {
+		return "", fmt.Errorf("%s: derived %s tool name: %w; set (mcp.v1.tool_name) or use a shorter naming pattern", method.FullName(), naming, err)
+	}
+	return derived, nil
 }

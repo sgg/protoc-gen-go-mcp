@@ -18,10 +18,8 @@
 package gen
 
 import (
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"math/big"
 	"strings"
 
 	"buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
@@ -507,48 +505,6 @@ outer:
 		cleanedLines = append(cleanedLines, trimmed)
 	}
 	return strings.Join(cleanedLines, "\n")
-}
-
-// Base36String encodes a byte slice as a base-36 string.
-func Base36String(b []byte) string {
-	n := new(big.Int).SetBytes(b)
-	return n.Text(36)
-}
-
-// MangleHeadIfTooLong truncates a tool name if it exceeds maxLen,
-// using a hash prefix + the tail of the name (most specific part).
-func MangleHeadIfTooLong(name string, maxLen int) string {
-	if maxLen <= 0 {
-		return ""
-	}
-	if len(name) <= maxLen {
-		return name
-	}
-	hash := sha256.Sum256([]byte(name))
-	fullHash := Base36String(hash[:])
-	hashPrefix := fullHash
-	if len(hashPrefix) > 10 {
-		hashPrefix = hashPrefix[:10]
-	}
-	// Providers disagree on the leading character of a tool name: Gemini
-	// requires a letter or underscore, while OpenAI and Anthropic also
-	// accept digits. A base-36 hash can start with a digit, and a mangled
-	// name leads with the hash -- Gemini then rejects the entire request
-	// with "Invalid function name". Map a leading digit onto 'g'..'p' so
-	// the name is valid on every provider; hashes that already start with
-	// a letter are unchanged, keeping existing tool names stable.
-	if c := hashPrefix[0]; c >= '0' && c <= '9' {
-		hashPrefix = string('g'+(c-'0')) + hashPrefix[1:]
-	}
-	if maxLen <= len(hashPrefix) {
-		return hashPrefix[:maxLen]
-	}
-	available := maxLen - len(hashPrefix) - 1
-	if available <= 0 {
-		return hashPrefix
-	}
-	tail := name[len(name)-available:]
-	return hashPrefix + "_" + tail
 }
 
 // ToolForMethod generates the MCP tool definition for a given RPC method

@@ -152,10 +152,8 @@ type Tool struct {
 
 // Delegate to gen package - kept for backward compatibility with tests in this package.
 var (
-	kindToType          = gen.KindToType
-	cleanComment        = gen.CleanComment
-	MangleHeadIfTooLong = gen.MangleHeadIfTooLong
-	Base36String        = gen.Base36String
+	kindToType   = gen.KindToType
+	cleanComment = gen.CleanComment
 )
 
 // messageSchema delegates to the gen package.

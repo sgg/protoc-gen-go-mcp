@@ -88,17 +88,18 @@ func testService(t *testing.T, methods map[string]string) protoreflect.ServiceDe
 }
 
 func TestValidateToolName(t *testing.T) {
-	valid := []string{"a", "_x", "get_equity_research_report", "a-b_c9", strings.Repeat("a", 64)}
+	// MCP spec (2026-07-28) tool names: 1-128 chars of A-Z a-z 0-9 _ - .
+	valid := []string{
+		"a", "_x", "9start", "-lead", "get_equity_research_report", "a-b_c9",
+		"getUser", "DATA_EXPORT_v2", "admin.tools.list", "Get_Dashboard",
+		strings.Repeat("a", 128),
+	}
 	for _, n := range valid {
 		if err := ValidateToolName(n); err != nil {
 			t.Errorf("ValidateToolName(%q) = %v, want nil", n, err)
 		}
 	}
-	// Uppercase is rejected deliberately: derived names keep proto
-	// (UpperCamel) casing, so downstream de-mangling heuristics (aigw
-	// toolname.Short) can tell a lowercase-only configured name apart and
-	// pass it through untouched.
-	invalid := []string{"", "9start", "-lead", "has space", "dot.ted", "co:lon", "Get_Dashboard", "my_FooService_Bar", strings.Repeat("a", 65)}
+	invalid := []string{"", "has space", "co:lon", "com,ma", "sl/ash", "ünicode", strings.Repeat("a", 129)}
 	for _, n := range invalid {
 		if err := ValidateToolName(n); err == nil {
 			t.Errorf("ValidateToolName(%q) = nil, want error", n)
@@ -131,7 +132,7 @@ func TestToolNameForMethod(t *testing.T) {
 				}
 			})
 			t.Run("invalid configured is an error", func(t *testing.T) {
-				sd := testService(t, map[string]string{"DoThing": "9not-valid"})
+				sd := testService(t, map[string]string{"DoThing": "not valid"})
 				got, err := ToolNameForMethod(sd.Methods().Get(0), naming)
 				if err == nil {
 					t.Fatalf("ToolNameForMethod = %q, want error", got)
@@ -139,7 +140,7 @@ func TestToolNameForMethod(t *testing.T) {
 				if got != "" {
 					t.Errorf("name on error = %q, want empty", got)
 				}
-				for _, want := range []string{"test.v1.TestService.DoThing", "(mcp.v1.tool_name)", `"9not-valid"`} {
+				for _, want := range []string{"test.v1.TestService.DoThing", "(mcp.v1.tool_name)", `"not valid"`} {
 					if !strings.Contains(err.Error(), want) {
 						t.Errorf("error %q should mention %s", err, want)
 					}
@@ -149,23 +150,34 @@ func TestToolNameForMethod(t *testing.T) {
 	}
 }
 
-// Mangling applies to the pattern's output, not to the full name.
-func TestToolNameForMethod_MangledPatternOutput(t *testing.T) {
-	method := "Get" + strings.Repeat("X", 57) // 60 chars
+// Derived names are accepted up to the spec's 128-char limit and rejected
+// beyond it.
+func TestToolNameForMethod_Length(t *testing.T) {
+	// 120-char method: fully_qualified is over 128, method_only is not.
+	method := "Get" + strings.Repeat("X", 117)
 	sd := testService(t, map[string]string{method: ""})
 	m := sd.Methods().Get(0)
 
-	got, err := ToolNameForMethod(m, ToolNamingServiceMethod)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := MangleHeadIfTooLong("TestService_"+method, 64); got != want || len(got) != 64 {
-		t.Errorf("service_method = %q (len %d), want %q", got, len(got), want)
-	}
-
-	got, err = ToolNameForMethod(m, ToolNamingMethodOnly)
+	got, err := ToolNameForMethod(m, ToolNamingMethodOnly)
 	if err != nil || got != method {
 		t.Errorf("method_only = (%q, %v), want (%q, nil)", got, err, method)
+	}
+
+	got, err = ToolNameForMethod(m, ToolNamingFullyQualified)
+	if err == nil {
+		t.Fatalf("fully_qualified = %q (len %d), want error", got, len(got))
+	}
+	for _, want := range []string{"test.v1.TestService." + method, "128", "(mcp.v1.tool_name)"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error %q should mention %s", err, want)
+		}
+	}
+
+	// A configured name at exactly 128 chars is accepted.
+	long := strings.Repeat("a", 128)
+	sd = testService(t, map[string]string{method: long})
+	if got, err := ToolNameForMethod(sd.Methods().Get(0), ToolNamingFullyQualified); err != nil || got != long {
+		t.Errorf("configured 128-char name = (%q, %v), want it unchanged", got, err)
 	}
 }
 
@@ -273,12 +285,11 @@ func TestConfiguredToolName_ExplicitEmpty(t *testing.T) {
 }
 
 // A configured name squatting on a later method's derived name is a
-// duplicate like any other. Squatting requires the derived name to be
-// lowercase, hence the lowercase service/method identifiers.
+// duplicate like any other.
 func TestRegisterService_ConfiguredNameSquatsDerivedError(t *testing.T) {
-	sd := testServiceProto(t, "svc", []methodSpec{
-		{name: "alpha", toolName: proto.String("test_v1_svc_beta")},
-		{name: "beta"},
+	sd := testServiceProto(t, "TestService", []methodSpec{
+		{name: "Alpha", toolName: proto.String("test_v1_TestService_Beta")},
+		{name: "Beta"},
 	})
 	mcptest.Connect(t, func(s *mcp.Server) {
 		if err := RegisterService(s, sd, nil, RegisterServiceOptions{}); err == nil {

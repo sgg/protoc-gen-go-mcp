@@ -72,3 +72,13 @@ func TestStreamingOnlyFileGeneratesStubs(t *testing.T) {
 		g.Expect(used).To(HaveKey(local), "import %s is unused:\n%s", p, src)
 	}
 }
+
+// A derived name over the MCP limit fails generation instead of being
+// shortened.
+func TestRejectsOverlongDerivedToolName(t *testing.T) {
+	g := NewWithT(t)
+	resp := runFixture(t, g, "long_tool_name.proto")
+	g.Expect(resp.GetError()).To(ContainSubstring("invalid.LongNames.GetTheExtremelyLong"))
+	g.Expect(resp.GetError()).To(ContainSubstring("128"))
+	g.Expect(resp.File).To(BeEmpty())
+}

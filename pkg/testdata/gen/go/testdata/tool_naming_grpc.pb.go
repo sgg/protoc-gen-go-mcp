@@ -42,17 +42,15 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// ToolNamingService pins the three tool-naming behaviors in golden
-// output: a configured (mcp.v1.tool_name), a plain derived name, and a
-// derived name long enough to be hash-truncated with a provider-safe
-// leading character.
+// ToolNamingService pins tool naming in golden output: a configured
+// (mcp.v1.tool_name), a plain derived name, and a long derived name
+// within the 128-character limit.
 type ToolNamingServiceClient interface {
 	// Configured: emitted exactly as authored, no service prefix.
 	GetDashboard(ctx context.Context, in *ToolNamingRequest, opts ...grpc.CallOption) (*ToolNamingResponse, error)
 	// Derived: full proto path with underscores, unchanged behavior.
 	GetWidget(ctx context.Context, in *ToolNamingRequest, opts ...grpc.CallOption) (*ToolNamingResponse, error)
-	// Derived + mangled: exceeds 64 chars, so the emitted name is the
-	// hash-truncated form whose first character is always a letter.
+	// Derived and long: 82 characters, within the limit.
 	GetEquityResearchReportForInstitutionalAndRetailClients(ctx context.Context, in *ToolNamingRequest, opts ...grpc.CallOption) (*ToolNamingResponse, error)
 }
 
@@ -98,17 +96,15 @@ func (c *toolNamingServiceClient) GetEquityResearchReportForInstitutionalAndReta
 // All implementations must embed UnimplementedToolNamingServiceServer
 // for forward compatibility.
 //
-// ToolNamingService pins the three tool-naming behaviors in golden
-// output: a configured (mcp.v1.tool_name), a plain derived name, and a
-// derived name long enough to be hash-truncated with a provider-safe
-// leading character.
+// ToolNamingService pins tool naming in golden output: a configured
+// (mcp.v1.tool_name), a plain derived name, and a long derived name
+// within the 128-character limit.
 type ToolNamingServiceServer interface {
 	// Configured: emitted exactly as authored, no service prefix.
 	GetDashboard(context.Context, *ToolNamingRequest) (*ToolNamingResponse, error)
 	// Derived: full proto path with underscores, unchanged behavior.
 	GetWidget(context.Context, *ToolNamingRequest) (*ToolNamingResponse, error)
-	// Derived + mangled: exceeds 64 chars, so the emitted name is the
-	// hash-truncated form whose first character is always a letter.
+	// Derived and long: 82 characters, within the limit.
 	GetEquityResearchReportForInstitutionalAndRetailClients(context.Context, *ToolNamingRequest) (*ToolNamingResponse, error)
 	mustEmbedUnimplementedToolNamingServiceServer()
 }
