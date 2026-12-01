@@ -61,7 +61,8 @@ type RegisterServiceOptions struct {
 	NewMessage NewMessage
 
 	// CommentProvider optionally returns the leading comment for an RPC method.
-	// If nil, the tool description will be empty.
+	// If nil, the method's leading comment from the descriptor's SourceCodeInfo
+	// is used (empty for descriptors without it, e.g. those protoc-gen-go embeds).
 	CommentProvider func(method protoreflect.MethodDescriptor) string
 
 	// Naming selects how tool names are derived for methods without a
@@ -127,7 +128,7 @@ func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler H
 
 	for _, tm := range methods {
 		method := tm.method
-		comment := ""
+		comment := descriptorComment(method)
 		if opts.CommentProvider != nil {
 			comment = opts.CommentProvider(method)
 		}

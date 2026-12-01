@@ -130,7 +130,7 @@ Fields with `(google.api.field_behavior) = REQUIRED` are listed in `required`. [
 
 Self-referencing messages expand 3 levels deep. Beyond that a field becomes a string holding a JSON-encoded object, which the runtime parses back before decoding.
 
-A method's leading proto comment becomes the tool description.
+Leading proto comments become descriptions: a method's becomes the tool description, and those on messages, fields, and oneofs become the schema's `description`. A comment comes before any note the generator adds (oneof usage, recursion placeholder, well-known-type hint), and a message-typed field's comment comes before the message's comment. Enum value comments are not used: JSON Schema has no per-value description. `buf:lint` and `@ignore-comment` lines are stripped. `gen.RegisterService` reads the same comments from the descriptors' `SourceCodeInfo`. Descriptors embedded by protoc-gen-go have that stripped, so it gets none unless it is given a descriptor set built with source info (`buf build`, `protoc --include_source_info`) or a `CommentProvider`.
 
 ## Limitations
 
