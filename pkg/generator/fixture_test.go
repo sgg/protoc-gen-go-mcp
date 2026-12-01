@@ -10,6 +10,7 @@ import (
 
 	. "github.com/onsi/gomega"
 	"github.com/sgg/protoc-gen-go-mcp/internal/protofixture"
+	"github.com/sgg/protoc-gen-go-mcp/pkg/gen"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/types/pluginpb"
 )
@@ -21,7 +22,7 @@ func runFixture(t *testing.T, g Gomega, name string) *pluginpb.CodeGeneratorResp
 	g.Expect(err).ToNot(HaveOccurred())
 	for _, f := range plugin.Files {
 		if f.Generate {
-			NewFileGenerator(f, plugin).Generate("mcp")
+			NewFileGenerator(f, plugin, gen.ToolNamingFullyQualified).Generate("mcp")
 		}
 	}
 	return plugin.Response()

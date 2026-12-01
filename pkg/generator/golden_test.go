@@ -21,6 +21,8 @@ import (
 
 	. "github.com/onsi/gomega"
 
+	"github.com/sgg/protoc-gen-go-mcp/pkg/gen"
+
 	// Blank-import proto packages so their file descriptors (with correct
 	// go_package from buf managed mode) are registered in GlobalFiles.
 	_ "github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata"
@@ -56,8 +58,9 @@ var goldenProtoFiles = []string{
 //     buf build) provides source_code_info so that method comments end up
 //     as tool descriptions in the generated code.
 //
-// runGenerator re-runs the code generator in-process over goldenProtoFiles.
-func runGenerator(g Gomega) *pluginpb.CodeGeneratorResponse {
+// runGenerator re-runs the code generator in-process over goldenProtoFiles
+// with the given naming pattern.
+func runGenerator(g Gomega, naming gen.ToolNaming) *pluginpb.CodeGeneratorResponse {
 	// Load source_code_info from the buf-built descriptor set.
 	srcInfoByPath := loadSourceCodeInfo(g)
 
@@ -108,7 +111,7 @@ func runGenerator(g Gomega) *pluginpb.CodeGeneratorResponse {
 		if !f.Generate {
 			continue
 		}
-		NewFileGenerator(f, plugin).Generate("mcp")
+		NewFileGenerator(f, plugin, naming).Generate("mcp")
 	}
 
 	resp := plugin.Response()
@@ -119,7 +122,7 @@ func runGenerator(g Gomega) *pluginpb.CodeGeneratorResponse {
 
 func TestGoldenGeneration(t *testing.T) {
 	g := NewWithT(t)
-	resp := runGenerator(g)
+	resp := runGenerator(g, gen.ToolNamingFullyQualified)
 
 	// Compare each output file against its checked-in golden copy.
 	for _, rf := range resp.File {
@@ -181,7 +184,7 @@ func topoSort(files map[string]*descriptorpb.FileDescriptorProto) []*descriptorp
 // Connect is not supported by this fork: generated code must not mention it.
 func TestGeneratedCodeHasNoConnect(t *testing.T) {
 	g := NewWithT(t)
-	for _, rf := range runGenerator(g).File {
+	for _, rf := range runGenerator(g, gen.ToolNamingFullyQualified).File {
 		content := rf.GetContent()
 		g.Expect(content).ToNot(ContainSubstring("connectrpc.com/connect"), rf.GetName())
 		g.Expect(content).ToNot(ContainSubstring("ForwardToConnect"), rf.GetName())
