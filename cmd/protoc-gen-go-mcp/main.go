@@ -16,6 +16,7 @@ package main
 import (
 	"flag"
 
+	"github.com/sgg/protoc-gen-go-mcp/pkg/gen"
 	"github.com/sgg/protoc-gen-go-mcp/pkg/generator"
 	"google.golang.org/protobuf/compiler/protogen"
 )
@@ -28,14 +29,24 @@ func main() {
 		"Generate files into a sub-package of the package containing the base .pb.go files using the given suffix. An empty suffix denotes to generate into the same package as the base pb.go files.",
 	)
 
+	naming := flagSet.String(
+		"naming",
+		gen.ToolNamingFullyQualified.String(),
+		"How tool names are derived for methods without a (mcp.v1.tool_name) option: fully_qualified (pkg_Service_Method), service_method (Service_Method) or method_only (Method).",
+	)
+
 	protogen.Options{
 		ParamFunc: flagSet.Set,
-	}.Run(func(gen *protogen.Plugin) error {
-		for _, f := range gen.Files {
+	}.Run(func(plugin *protogen.Plugin) error {
+		toolNaming, err := gen.ParseToolNaming(*naming)
+		if err != nil {
+			return err
+		}
+		for _, f := range plugin.Files {
 			if !f.Generate {
 				continue
 			}
-			generator.NewFileGenerator(f, gen).Generate(*packageSuffix)
+			generator.NewFileGenerator(f, plugin, toolNaming).Generate(*packageSuffix)
 		}
 		return nil
 	})

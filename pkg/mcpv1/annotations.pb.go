@@ -36,10 +36,12 @@ var file_mcp_v1_annotations_proto_extTypes = []protoimpl.ExtensionInfo{
 var (
 	// tool_name overrides the derived MCP tool name for this method.
 	//
-	// By default the tool name is the method's full proto name with dots
-	// replaced by underscores, hash-truncated to 64 characters when too
-	// long. Set this option to publish the method under a stable,
-	// human-chosen name instead, e.g.:
+	// Without it the tool name is derived according to protoc-gen-go-mcp's
+	// `naming` plugin option: the method's full proto name with dots
+	// replaced by underscores (fully_qualified, the default),
+	// "<Service>_<Method>" (service_method) or "<Method>" (method_only),
+	// hash-truncated to 64 characters when too long. Set this option to
+	// publish the method under a stable, human-chosen name instead, e.g.:
 	//
 	//   rpc GetEquityResearchReport(...) returns (...) {
 	//     option (mcp.v1.tool_name) = "get_equity_research_report";
@@ -49,9 +51,11 @@ var (
 	// snake/kebab case within every LLM provider's function-name rules
 	// (Gemini requires a leading letter or underscore; OpenAI restricts
 	// the charset; 64 is the strictest length limit). Lowercase is
-	// enforced so a configured name can never resemble a derived
-	// "<Service>Service_<Method>" name and is therefore passed through
-	// untouched by downstream de-mangling heuristics. protoc-gen-go-mcp
+	// enforced because derived names keep proto casing (UpperCamel by
+	// proto style), so downstream de-mangling heuristics can tell a
+	// configured name from a derived one. Services or rpcs named in
+	// lowercase, against proto style, can produce a derived name that
+	// looks configured, most easily under method_only. protoc-gen-go-mcp
 	// fails code generation on an invalid value, or on a duplicate name
 	// within the same service (one service is one MCP server
 	// registration; different services may reuse a name).

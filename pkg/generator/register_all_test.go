@@ -37,7 +37,9 @@ func TestAllGeneratedToolsRegister(t *testing.T) {
 			if m.IsStreamingClient() || m.IsStreamingServer() {
 				continue
 			}
-			want[gen.ToolForMethod(m, "").Name] = true
+			name, err := gen.ToolNameForMethod(m, gen.ToolNamingFullyQualified)
+			g.Expect(err).ToNot(HaveOccurred())
+			want[name] = true
 		}
 	}
 	g.Expect(want).ToNot(BeEmpty())

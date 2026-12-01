@@ -33,16 +33,19 @@ const (
 )
 
 type FileGenerator struct {
-	f   *protogen.File
-	gen *protogen.Plugin
+	f      *protogen.File
+	gen    *protogen.Plugin
+	naming gen.ToolNaming
 
 	gf *protogen.GeneratedFile
 }
 
-func NewFileGenerator(f *protogen.File, gen *protogen.Plugin) *FileGenerator {
-	gen.SupportedFeatures |= uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)
+// NewFileGenerator returns a generator for one file; naming selects how tool
+// names are derived for methods without a (mcp.v1.tool_name) option.
+func NewFileGenerator(f *protogen.File, plugin *protogen.Plugin, naming gen.ToolNaming) *FileGenerator {
+	plugin.SupportedFeatures |= uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)
 
-	return &FileGenerator{f: f, gen: gen}
+	return &FileGenerator{f: f, gen: plugin, naming: naming}
 }
 
 // fileTemplate renders one .pb.mcp.go file. context, grpc and encoding/json are
@@ -214,8 +217,11 @@ func (g *FileGenerator) Generate(packageSuffix string) {
 		// set. Wider scopes are not statically decidable — two different
 		// services may legitimately both name a tool "get_dashboard",
 		// they just can't be registered on the same server. Derived
-		// names are unique by construction (proto full names are), so a
-		// duplicate can only come from the (mcp.v1.tool_name) option.
+		// names are unique within a service under every naming pattern
+		// (method names are), so a duplicate can only come from the
+		// (mcp.v1.tool_name) option. Cross-service collisions, which
+		// service_method and method_only make possible, are the
+		// caller's to avoid.
 		seenToolNames := map[string]string{}
 		for _, meth := range svc.Methods {
 			if meth.Desc.IsStreamingClient() || meth.Desc.IsStreamingServer() {
@@ -229,17 +235,13 @@ func (g *FileGenerator) Generate(packageSuffix string) {
 
 			comment := string(meth.Comments.Leading)
 
-			// A configured (mcp.v1.tool_name) must be valid on every
-			// LLM provider; fail generation instead of emitting a name
-			// a provider will reject at request time.
-			if cfg, ok := gen.ConfiguredToolName(meth.Desc); ok {
-				if err := gen.ValidateToolName(cfg); err != nil {
-					g.gen.Error(fmt.Errorf("%s: (mcp.v1.tool_name): %w", meth.Desc.FullName(), err))
-					return
-				}
+			// An invalid (mcp.v1.tool_name) fails generation instead of
+			// emitting a name a provider will reject at request time.
+			tool, err := gen.ToolForMethod(meth.Desc, comment, g.naming)
+			if err != nil {
+				g.gen.Error(err)
+				return
 			}
-
-			tool := gen.ToolForMethod(meth.Desc, comment)
 
 			if prev, dup := seenToolNames[tool.Name]; dup {
 				g.gen.Error(fmt.Errorf("duplicate tool name %q in service %s: claimed by both %s and %s", tool.Name, svc.Desc.FullName(), prev, meth.Desc.FullName()))

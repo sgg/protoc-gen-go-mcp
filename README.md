@@ -55,7 +55,17 @@ Both functions take `runtime.Option`s:
 
 ### Tool names
 
-By default a tool is named after the method's full proto name with dots replaced by underscores (`testdata_TestService_CreateItem`). Names longer than 64 characters, the strictest LLM provider limit, are shortened to a 10-character hash prefix plus the tail of the name. The prefix always starts with a letter.
+The `naming` plugin option chooses how names are derived (`opt: naming=service_method` in `buf.gen.yaml`, or `--go-mcp_opt=naming=service_method` with protoc):
+
+| `naming` | `testdata.TestService.CreateItem` becomes |
+|---|---|
+| `fully_qualified` (default) | `testdata_TestService_CreateItem` |
+| `service_method` | `TestService_CreateItem` |
+| `method_only` | `CreateItem` |
+
+Names longer than 64 characters, the strictest LLM provider limit, are shortened to a 10-character hash prefix plus the tail of the name. The prefix always starts with a letter.
+
+Duplicate names are only detected within one service. With `service_method` or `method_only`, two services can produce the same name, and go-sdk silently replaces a tool registered twice, so services registered on the same server must not collide (or use `runtime.WithNamePrefix`).
 
 To publish a method under a stable name, set the `(mcp.v1.tool_name)` option (`proto/mcp/v1/annotations.proto`):
 
@@ -67,7 +77,7 @@ rpc GetEquityResearchReport(Request) returns (Response) {
 }
 ```
 
-The value must match `^[a-z_][a-z0-9_-]{0,63}$`. Generation fails on an invalid value and on a duplicate name within one service.
+The option takes precedence over the `naming` pattern. The value must match `^[a-z_][a-z0-9_-]{0,63}$`. Generation fails on an invalid value and on a duplicate name within one service; `gen.RegisterService` returns an error for both.
 
 ### Dynamic registration
 
@@ -79,7 +89,7 @@ err := gen.RegisterService(s, serviceDescriptor, func(ctx context.Context, m pro
 }, gen.RegisterServiceOptions{})
 ```
 
-It returns an error, registering nothing, if two methods resolve to the same tool name.
+`RegisterServiceOptions.Naming` takes the same patterns as the plugin option (`gen.ToolNamingServiceMethod`, ...). `RegisterService` returns an error, registering nothing, if two methods resolve to the same tool name or a `(mcp.v1.tool_name)` is invalid.
 
 Messages are `dynamicpb` unless you supply `NewMessage`.
 

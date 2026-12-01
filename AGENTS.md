@@ -45,7 +45,7 @@ examples/gosdk/          runnable static example
 - All per-call logic lives in `runtime.HandleMessage`; generated handlers are one-line calls to `runtime.Handle`. Change behavior there, not in the template.
 - Argument problems and handler errors are `IsError` tool results (`runtime.ErrorResult`, `runtime.StatusResult`), not protocol errors, so the model can self-correct. Error text is JSON `{code, message, details}`.
 - Oneofs are nested discriminated objects (`which` + member), rewritten by `runtime.DecodeArguments` before protojson. Providers reject top-level `anyOf`.
-- Tool names: `(mcp.v1.tool_name)` if set and valid, else full proto name with `.` -> `_`, hash-mangled to 64 chars. The `mcp.v1.tool_name` option (field 58800) must stay compatible with upstream.
+- Tool names: `(mcp.v1.tool_name)` if set (an invalid value is an error on both paths), else the `naming` pattern (`fully_qualified` default: full proto name with `.` -> `_`; `service_method`: `Service_Method`; `method_only`: `Method`), hash-mangled to 64 chars. All resolution lives in `gen.ToolNameForMethod`; duplicates are checked per service only. The `mcp.v1.tool_name` option (field 58800) must stay compatible with upstream.
 - Golden test re-runs the generator in-process against compiled descriptors; no shell or buf at test time.
 
 ## Workflow
