@@ -29,6 +29,13 @@ func decodeStatus(g Gomega, errText string) statusBody {
 	return b
 }
 
+// fixedStatusError is an error whose GRPCStatus returns a fixed, possibly nil,
+// status.
+type fixedStatusError struct{ st *status.Status }
+
+func (e fixedStatusError) Error() string              { return "boom" }
+func (e fixedStatusError) GRPCStatus() *status.Status { return e.st }
+
 func TestStatusResult(t *testing.T) {
 	text := func(g Gomega, err error) (string, bool) {
 		res := StatusResult(err)
@@ -50,6 +57,16 @@ func TestStatusResult(t *testing.T) {
 		g.Expect(b.Message).To(Equal("boom"))
 	})
 
+	// n.b. a nil or OK status takes the same path; status.FromError treats
+	// both as carrying no status.
+	t.Run("nil status is UNKNOWN, not a panic", func(t *testing.T) {
+		g := NewWithT(t)
+		txt, _ := text(g, fmt.Errorf("w: %w", fixedStatusError{}))
+		b := decodeStatus(g, txt)
+		g.Expect(b.Code).To(Equal("UNKNOWN"))
+		g.Expect(b.Message).To(Equal("w: boom"))
+	})
+
 	t.Run("grpc status maps to the google.rpc.Code name", func(t *testing.T) {
 		g := NewWithT(t)
 		txt, _ := text(g, status.Error(codes.NotFound, "no such item"))
@@ -64,6 +81,14 @@ func TestStatusResult(t *testing.T) {
 		b := decodeStatus(g, txt)
 		g.Expect(b.Code).To(Equal("NOT_FOUND"))
 		g.Expect(b.Message).To(Equal("loading item: x"))
+	})
+
+	t.Run("custom status error text is kept whole", func(t *testing.T) {
+		g := NewWithT(t)
+		txt, _ := text(g, fmt.Errorf("w: %w", fixedStatusError{status.New(codes.NotFound, "missing")}))
+		b := decodeStatus(g, txt)
+		g.Expect(b.Code).To(Equal("NOT_FOUND"))
+		g.Expect(b.Message).To(Equal("w: boom"))
 	})
 
 	t.Run("double wrapped status drops the rpc error prefix", func(t *testing.T) {

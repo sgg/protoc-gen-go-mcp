@@ -36,12 +36,18 @@ func StatusResult(err error) *mcp.CallToolResult {
 
 	code, message := int32(codes.Unknown), err.Error()
 	var details []*anypb.Any
+	var st *status.Status
 	if gs, ok := errors.AsType[grpcStatusError](err); ok {
-		p := gs.GRPCStatus().Proto()
+		st = gs.GRPCStatus()
+	}
+	// n.b. a nil or OK status on an error has no sensible code (st.Err() would
+	// be nil); like status.FromError, treat it as carrying no status.
+	if st.Code() != codes.OK {
+		p := st.Proto()
 		code, details = p.GetCode(), p.GetDetails()
 		// n.b. wrapping adds context around "rpc error: code = X desc = msg",
 		// which repeats the code field. Keep the context and the bare message.
-		message = strings.Replace(err.Error(), gs.GRPCStatus().Err().Error(), p.GetMessage(), 1)
+		message = strings.Replace(err.Error(), st.Err().Error(), p.GetMessage(), 1)
 	} else if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
 		// Handlers that return ctx.Err() carry no gRPC status; map them the way
 		// gRPC itself does. The full error text (including wrapping) is kept.
