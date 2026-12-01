@@ -74,14 +74,17 @@ func TestToolForMethod(t *testing.T) {
 	method := svc.Methods().ByName("CreateItem")
 	g.Expect(method).ToNot(BeNil())
 
-	tool := ToolForMethod(method, "Create a new item")
+	tool, err := ToolForMethod(method, "Create a new item", ToolNamingFullyQualified)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	g.Expect(tool.Name).To(Equal("testdata_TestService_CreateItem"))
 	g.Expect(tool.Description).To(Equal("Create a new item"))
 
 	// Standard schema should NOT have additionalProperties: false
 	var stdSchema map[string]any
-	err := json.Unmarshal(tool.RawInputSchema, &stdSchema)
+	err = json.Unmarshal(tool.RawInputSchema, &stdSchema)
 	g.Expect(err).ToNot(HaveOccurred())
 	g.Expect(stdSchema).ToNot(HaveKey("additionalProperties"))
 
@@ -367,14 +370,17 @@ func TestToolForMethod_LongNameMangling(t *testing.T) {
 	method := svc.Methods().ByName("DeepNesting")
 	g.Expect(method).ToNot(BeNil())
 
-	tool := ToolForMethod(method, "Test deep nesting")
+	tool, err := ToolForMethod(method, "Test deep nesting", ToolNamingFullyQualified)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	g.Expect(tool.Name).To(Equal("testdata_EdgeCaseService_DeepNesting"))
 	g.Expect(len(tool.Name)).To(BeNumerically("<=", 64))
 
 	// No top-level union keywords in schema.
 	var schema map[string]any
-	err := json.Unmarshal(tool.RawInputSchema, &schema)
+	err = json.Unmarshal(tool.RawInputSchema, &schema)
 	g.Expect(err).ToNot(HaveOccurred())
 	g.Expect(schema["type"]).To(Equal("object"))
 	g.Expect(schema).ToNot(HaveKey("anyOf"))
@@ -451,11 +457,14 @@ func TestToolForMethod_WellKnownTypesRPC(t *testing.T) {
 	svc := file.Services().ByName("TestService")
 	method := svc.Methods().ByName("ProcessWellKnownTypes")
 
-	tool := ToolForMethod(method, "Process well-known types")
+	tool, err := ToolForMethod(method, "Process well-known types", ToolNamingFullyQualified)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	// Verify standard schema parses and has the WKT fields
 	var stdSchema map[string]any
-	err := json.Unmarshal(tool.RawInputSchema, &stdSchema)
+	err = json.Unmarshal(tool.RawInputSchema, &stdSchema)
 	g.Expect(err).ToNot(HaveOccurred())
 	props := stdSchema["properties"].(map[string]any)
 	g.Expect(props).To(HaveKey("metadata"))

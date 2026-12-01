@@ -15,11 +15,12 @@ import (
 // validToolName is lowercase snake/kebab case within every LLM
 // provider's function-name rules (Gemini requires a leading letter or
 // underscore, OpenAI restricts the charset, 64 is the strictest length
-// limit). Lowercase is enforced deliberately: derived/mangled names
-// always contain an UpperCamel "<Service>Service_" segment, so a
-// lowercase-only configured name can never be mistaken for one by
-// downstream de-mangling heuristics (e.g. aigw's toolname.Short) —
-// configured names provably pass through them untouched.
+// limit). Lowercase is enforced deliberately: derived names keep proto
+// casing, which is UpperCamel by proto style, so a lowercase-only
+// configured name is not mistaken for a derived one by downstream
+// de-mangling heuristics (e.g. aigw's toolname.Short). Services or rpcs
+// named in lowercase, against proto style, can produce a derived name
+// that looks configured, most easily under ToolNamingMethodOnly.
 var validToolName = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,63}$`)
 
 // ValidateToolName reports whether a configured tool name is usable on
@@ -35,9 +36,8 @@ func ValidateToolName(name string) error {
 // method and whether it is set at all. Presence is reported separately
 // from the value so an explicitly authored empty string is
 // distinguishable from an absent option — the generator must reject
-// the former. The value is returned as authored; callers decide how to
-// handle an invalid one (the generator fails the build, the runtime
-// registration path falls back to the derived name).
+// the former. The value is returned as authored; ToolNameForMethod
+// rejects an invalid one.
 func ConfiguredToolName(method protoreflect.MethodDescriptor) (string, bool) {
 	opts, ok := method.Options().(*descriptorpb.MethodOptions)
 	if !ok || opts == nil {
@@ -50,15 +50,70 @@ func ConfiguredToolName(method protoreflect.MethodDescriptor) (string, bool) {
 	return name, true
 }
 
-// ToolNameForMethod resolves the MCP tool name for a method: the
-// (mcp.v1.tool_name) option when set and valid, otherwise the derived
-// full-name-based form, hash-truncated to 64 chars. Invalid configured
-// names fall back to the derived form here so dynamic registration
-// never publishes a provider-rejected name; the generator additionally
-// fails code generation on them so they are caught when authored.
-func ToolNameForMethod(method protoreflect.MethodDescriptor) string {
-	if name, ok := ConfiguredToolName(method); ok && ValidateToolName(name) == nil {
-		return name
+// ToolNaming selects how a tool name is derived for a method that has no
+// (mcp.v1.tool_name) option. The zero value is ToolNamingFullyQualified.
+type ToolNaming int
+
+const (
+	// ToolNamingFullyQualified uses the method's full proto name with
+	// dots replaced by underscores: "pkg_v1_ReportService_GetReport".
+	ToolNamingFullyQualified ToolNaming = iota
+	// ToolNamingServiceMethod uses "<Service>_<Method>":
+	// "ReportService_GetReport".
+	ToolNamingServiceMethod
+	// ToolNamingMethodOnly uses the method name: "GetReport". Names can
+	// collide across services; services registered on the same server
+	// must not share method names.
+	ToolNamingMethodOnly
+)
+
+var toolNamingStrings = [...]string{
+	ToolNamingFullyQualified: "fully_qualified",
+	ToolNamingServiceMethod:  "service_method",
+	ToolNamingMethodOnly:     "method_only",
+}
+
+// String returns the plugin option value for n.
+func (n ToolNaming) String() string {
+	if n >= 0 && int(n) < len(toolNamingStrings) {
+		return toolNamingStrings[n]
 	}
-	return MangleHeadIfTooLong(strings.ReplaceAll(string(method.FullName()), ".", "_"), 64)
+	return fmt.Sprintf("ToolNaming(%d)", int(n))
+}
+
+// ParseToolNaming parses a plugin option value: "fully_qualified",
+// "service_method" or "method_only".
+func ParseToolNaming(s string) (ToolNaming, error) {
+	for n, name := range toolNamingStrings {
+		if s == name {
+			return ToolNaming(n), nil
+		}
+	}
+	return 0, fmt.Errorf("unknown tool naming %q: must be fully_qualified, service_method or method_only", s)
+}
+
+// ToolNameForMethod resolves the MCP tool name for a method: the
+// (mcp.v1.tool_name) option when set, otherwise the name derived by
+// naming, hash-truncated to 64 chars. A set but invalid option (including
+// an explicitly empty one) is an error, so neither the generator nor
+// dynamic registration publishes a provider-rejected or unintended name.
+func ToolNameForMethod(method protoreflect.MethodDescriptor, naming ToolNaming) (string, error) {
+	if name, ok := ConfiguredToolName(method); ok {
+		if err := ValidateToolName(name); err != nil {
+			return "", fmt.Errorf("%s: (mcp.v1.tool_name): %w", method.FullName(), err)
+		}
+		return name, nil
+	}
+	var derived string
+	switch naming {
+	case ToolNamingFullyQualified:
+		derived = strings.ReplaceAll(string(method.FullName()), ".", "_")
+	case ToolNamingServiceMethod:
+		derived = string(method.Parent().Name()) + "_" + string(method.Name())
+	case ToolNamingMethodOnly:
+		derived = string(method.Name())
+	default:
+		return "", fmt.Errorf("%s: unknown tool naming %v", method.FullName(), naming)
+	}
+	return MangleHeadIfTooLong(derived, 64), nil
 }

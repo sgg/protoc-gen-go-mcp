@@ -2,6 +2,7 @@ package gen
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -105,22 +106,125 @@ func TestValidateToolName(t *testing.T) {
 	}
 }
 
+var allNamings = []ToolNaming{ToolNamingFullyQualified, ToolNamingServiceMethod, ToolNamingMethodOnly}
+
 func TestToolNameForMethod(t *testing.T) {
-	tests := []struct {
-		name       string
-		configured string
-		want       string
-	}{
-		{"unset uses derived", "", "test_v1_TestService_DoThing"},
-		{"configured wins", "custom_name", "custom_name"},
-		{"invalid configured falls back to derived", "9not-valid", "test_v1_TestService_DoThing"},
+	derived := map[ToolNaming]string{
+		ToolNamingFullyQualified: "test_v1_TestService_DoThing",
+		ToolNamingServiceMethod:  "TestService_DoThing",
+		ToolNamingMethodOnly:     "DoThing",
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			sd := testService(t, map[string]string{"DoThing": tt.configured})
-			got := ToolNameForMethod(sd.Methods().Get(0))
-			if got != tt.want {
-				t.Errorf("ToolNameForMethod = %q, want %q", got, tt.want)
+	for _, naming := range allNamings {
+		t.Run(naming.String(), func(t *testing.T) {
+			t.Run("unset uses pattern", func(t *testing.T) {
+				sd := testService(t, map[string]string{"DoThing": ""})
+				got, err := ToolNameForMethod(sd.Methods().Get(0), naming)
+				if err != nil || got != derived[naming] {
+					t.Errorf("ToolNameForMethod = (%q, %v), want (%q, nil)", got, err, derived[naming])
+				}
+			})
+			t.Run("configured wins", func(t *testing.T) {
+				sd := testService(t, map[string]string{"DoThing": "custom_name"})
+				got, err := ToolNameForMethod(sd.Methods().Get(0), naming)
+				if err != nil || got != "custom_name" {
+					t.Errorf("ToolNameForMethod = (%q, %v), want (custom_name, nil)", got, err)
+				}
+			})
+			t.Run("invalid configured is an error", func(t *testing.T) {
+				sd := testService(t, map[string]string{"DoThing": "9not-valid"})
+				got, err := ToolNameForMethod(sd.Methods().Get(0), naming)
+				if err == nil {
+					t.Fatalf("ToolNameForMethod = %q, want error", got)
+				}
+				if got != "" {
+					t.Errorf("name on error = %q, want empty", got)
+				}
+				for _, want := range []string{"test.v1.TestService.DoThing", "(mcp.v1.tool_name)", `"9not-valid"`} {
+					if !strings.Contains(err.Error(), want) {
+						t.Errorf("error %q should mention %s", err, want)
+					}
+				}
+			})
+		})
+	}
+}
+
+// Mangling applies to the pattern's output, not to the full name.
+func TestToolNameForMethod_MangledPatternOutput(t *testing.T) {
+	method := "Get" + strings.Repeat("X", 57) // 60 chars
+	sd := testService(t, map[string]string{method: ""})
+	m := sd.Methods().Get(0)
+
+	got, err := ToolNameForMethod(m, ToolNamingServiceMethod)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := MangleHeadIfTooLong("TestService_"+method, 64); got != want || len(got) != 64 {
+		t.Errorf("service_method = %q (len %d), want %q", got, len(got), want)
+	}
+
+	got, err = ToolNameForMethod(m, ToolNamingMethodOnly)
+	if err != nil || got != method {
+		t.Errorf("method_only = (%q, %v), want (%q, nil)", got, err, method)
+	}
+}
+
+func TestParseToolNaming(t *testing.T) {
+	for _, naming := range allNamings {
+		got, err := ParseToolNaming(naming.String())
+		if err != nil || got != naming {
+			t.Errorf("ParseToolNaming(%q) = (%v, %v), want (%v, nil)", naming.String(), got, err, naming)
+		}
+	}
+	for _, s := range []string{"", "Service/Method", "FULLY_QUALIFIED"} {
+		_, err := ParseToolNaming(s)
+		if err == nil {
+			t.Errorf("ParseToolNaming(%q) = nil error, want error", s)
+			continue
+		}
+		for _, want := range []string{"fully_qualified", "service_method", "method_only"} {
+			if !strings.Contains(err.Error(), want) {
+				t.Errorf("error %q should list %s", err, want)
+			}
+		}
+	}
+}
+
+// An invalid configured name fails the whole registration, even when it is
+// not the first method.
+func TestRegisterService_InvalidConfiguredNameError(t *testing.T) {
+	sd := testServiceProto(t, "TestService", []methodSpec{
+		{name: "AlphaThing"},
+		{name: "BetaThing", toolName: proto.String("Bad Name")},
+	})
+	var err error
+	session := mcptest.Connect(t, func(s *mcp.Server) {
+		err = RegisterService(s, sd, nil, RegisterServiceOptions{})
+	})
+	if err == nil || !strings.Contains(err.Error(), "BetaThing") {
+		t.Fatalf("RegisterService error = %v, want one mentioning BetaThing", err)
+	}
+	if tools := listTools(t, session); len(tools) != 0 {
+		t.Errorf("a failed registration must register no tools, got %d", len(tools))
+	}
+}
+
+func TestRegisterService_Naming(t *testing.T) {
+	sd := testService(t, map[string]string{"DoThing": "", "Other": ""})
+	tests := map[ToolNaming][]string{
+		ToolNamingServiceMethod: {"TestService_DoThing", "TestService_Other"},
+		ToolNamingMethodOnly:    {"DoThing", "Other"},
+	}
+	for naming, want := range tests {
+		t.Run(naming.String(), func(t *testing.T) {
+			tools := listTools(t, connectService(t, sd, nil, RegisterServiceOptions{Naming: naming}))
+			var got []string
+			for _, tool := range tools {
+				got = append(got, tool.Name)
+			}
+			slices.Sort(got)
+			if !slices.Equal(got, want) {
+				t.Errorf("tool names = %v, want %v", got, want)
 			}
 		})
 	}
@@ -162,9 +266,9 @@ func TestConfiguredToolName_ExplicitEmpty(t *testing.T) {
 	if err := ValidateToolName(name); err == nil {
 		t.Error("empty configured name must fail validation")
 	}
-	// And ToolNameForMethod falls back to the derived name.
-	if got := ToolNameForMethod(sd.Methods().Get(0)); got != "test_v1_TestService_DoThing" {
-		t.Errorf("ToolNameForMethod = %q, want derived fallback", got)
+	// And ToolNameForMethod rejects it rather than falling back.
+	if got, err := ToolNameForMethod(sd.Methods().Get(0), ToolNamingFullyQualified); err == nil {
+		t.Errorf("ToolNameForMethod = %q, want error for an explicitly empty option", got)
 	}
 }
 

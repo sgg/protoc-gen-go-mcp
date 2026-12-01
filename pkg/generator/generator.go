@@ -229,17 +229,13 @@ func (g *FileGenerator) Generate(packageSuffix string) {
 
 			comment := string(meth.Comments.Leading)
 
-			// A configured (mcp.v1.tool_name) must be valid on every
-			// LLM provider; fail generation instead of emitting a name
-			// a provider will reject at request time.
-			if cfg, ok := gen.ConfiguredToolName(meth.Desc); ok {
-				if err := gen.ValidateToolName(cfg); err != nil {
-					g.gen.Error(fmt.Errorf("%s: (mcp.v1.tool_name): %w", meth.Desc.FullName(), err))
-					return
-				}
+			// An invalid (mcp.v1.tool_name) fails generation instead of
+			// emitting a name a provider will reject at request time.
+			tool, err := gen.ToolForMethod(meth.Desc, comment, gen.ToolNamingFullyQualified)
+			if err != nil {
+				g.gen.Error(err)
+				return
 			}
-
-			tool := gen.ToolForMethod(meth.Desc, comment)
 
 			if prev, dup := seenToolNames[tool.Name]; dup {
 				g.gen.Error(fmt.Errorf("duplicate tool name %q in service %s: claimed by both %s and %s", tool.Name, svc.Desc.FullName(), prev, meth.Desc.FullName()))

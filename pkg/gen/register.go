@@ -61,6 +61,13 @@ type RegisterServiceOptions struct {
 	// CommentProvider optionally returns the leading comment for an RPC method.
 	// If nil, the tool description will be empty.
 	CommentProvider func(method protoreflect.MethodDescriptor) string
+
+	// Naming selects how tool names are derived for methods without a
+	// (mcp.v1.tool_name) option. The zero value is ToolNamingFullyQualified.
+	// Duplicates are only detected within this service: go-sdk's AddTool
+	// silently replaces a tool registered twice, so services registered on
+	// the same server must not produce the same name.
+	Naming ToolNaming
 }
 
 // RegisterService dynamically registers all unary RPCs from a protobuf service
@@ -72,7 +79,8 @@ type RegisterServiceOptions struct {
 // generated types at compile time.
 //
 // It validates the whole service first and returns an error, registering
-// nothing, if any method cannot be exposed as a tool.
+// nothing, if any method cannot be exposed as a tool: unsupported types, an
+// invalid (mcp.v1.tool_name), or two methods resolving to the same name.
 func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler Handler, opts RegisterServiceOptions) error {
 	if opts.NewMessage == nil {
 		opts.NewMessage = DynamicNewMessage
@@ -98,7 +106,10 @@ func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler H
 		if err := ValidateMethodTypes(method); err != nil {
 			return err
 		}
-		name := ToolNameForMethod(method)
+		name, err := ToolNameForMethod(method, opts.Naming)
+		if err != nil {
+			return err
+		}
 		if prev, dup := names[name]; dup {
 			return fmt.Errorf("duplicate tool name %q in service %s: claimed by both %s and %s", name, sd.FullName(), prev, method.FullName())
 		}
