@@ -83,7 +83,11 @@ func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler H
 	// Resolve every name before registering anything so a duplicate leaves
 	// the server untouched. Filtered-out tools still count, so the outcome
 	// does not depend on the filter.
-	var methods []protoreflect.MethodDescriptor
+	type toolMethod struct {
+		method protoreflect.MethodDescriptor
+		name   string
+	}
+	var methods []toolMethod
 	names := map[string]protoreflect.FullName{}
 	for i := range sd.Methods().Len() {
 		method := sd.Methods().Get(i)
@@ -99,17 +103,18 @@ func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler H
 			return fmt.Errorf("duplicate tool name %q in service %s: claimed by both %s and %s", name, sd.FullName(), prev, method.FullName())
 		}
 		names[name] = method.FullName()
-		methods = append(methods, method)
+		methods = append(methods, toolMethod{method, name})
 	}
 
-	for _, method := range methods {
+	for _, tm := range methods {
+		method := tm.method
 		comment := ""
 		if opts.CommentProvider != nil {
 			comment = opts.CommentProvider(method)
 		}
 
 		tool := runtime.Tool{
-			Name:            ToolNameForMethod(method),
+			Name:            tm.name,
 			Description:     CleanComment(comment),
 			RawInputSchema:  marshalTopLevelSchema(method.Input(), schemaOpts),
 			RawOutputSchema: marshalTopLevelSchema(method.Output(), schemaOpts),
