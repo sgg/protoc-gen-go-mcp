@@ -104,15 +104,6 @@ func TestToolForMethod(t *testing.T) {
 	g.Expect(stdOutProps).To(HaveKey("created_at"))
 }
 
-func TestMangleHeadIfTooLong_Deterministic(t *testing.T) {
-	g := NewWithT(t)
-	name := "some.very.long.package.name.with.lots.of.nesting.ServiceName.MethodName"
-	r1 := MangleHeadIfTooLong(name, 64)
-	r2 := MangleHeadIfTooLong(name, 64)
-	g.Expect(r1).To(Equal(r2))
-	g.Expect(len(r1)).To(BeNumerically("<=", 64))
-}
-
 func TestCleanComment_Strips(t *testing.T) {
 	g := NewWithT(t)
 	g.Expect(CleanComment("buf:lint:FOO\nActual")).To(Equal("Actual"))
@@ -360,7 +351,7 @@ func TestExtractValidateConstraints_NoConstraints(t *testing.T) {
 	g.Expect(constraints).To(BeEmpty())
 }
 
-func TestToolForMethod_LongNameMangling(t *testing.T) {
+func TestToolForMethod_DeepNesting(t *testing.T) {
 	g := NewWithT(t)
 
 	file := (&testdata.DeepNestingRequest{}).ProtoReflect().Descriptor().ParentFile()
@@ -376,7 +367,6 @@ func TestToolForMethod_LongNameMangling(t *testing.T) {
 	}
 
 	g.Expect(tool.Name).To(Equal("testdata_EdgeCaseService_DeepNesting"))
-	g.Expect(len(tool.Name)).To(BeNumerically("<=", 64))
 
 	// No top-level union keywords in schema.
 	var schema map[string]any
@@ -386,17 +376,6 @@ func TestToolForMethod_LongNameMangling(t *testing.T) {
 	g.Expect(schema).ToNot(HaveKey("anyOf"))
 	g.Expect(schema).ToNot(HaveKey("oneOf"))
 	g.Expect(schema).ToNot(HaveKey("allOf"))
-
-	// Test MangleHeadIfTooLong with a name that actually exceeds 64 chars
-	longName := strings.Repeat("a", 100)
-	mangled := MangleHeadIfTooLong(longName, 64)
-	g.Expect(len(mangled)).To(BeNumerically("<=", 64))
-	g.Expect(len(mangled)).To(BeNumerically(">", 0))
-	g.Expect(MangleHeadIfTooLong(longName, 64)).To(Equal(mangled))
-
-	// Edge cases for MangleHeadIfTooLong
-	g.Expect(MangleHeadIfTooLong("short", 64)).To(Equal("short"))
-	g.Expect(MangleHeadIfTooLong("anything", 0)).To(Equal(""))
 }
 
 // TestMultipleOneofs_Standard verifies the discriminated-object rendering for oneofs.

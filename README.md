@@ -63,7 +63,11 @@ The `naming` plugin option chooses how names are derived (`opt: naming=service_m
 | `service_method` | `TestService_CreateItem` |
 | `method_only` | `CreateItem` |
 
-Names longer than 64 characters, the strictest LLM provider limit, are shortened to a 10-character hash prefix plus the tail of the name. The prefix always starts with a letter.
+Names follow the [MCP tool-name rules](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool-names): 1 to 128 characters of `A-Z a-z 0-9 _ - .`, case-sensitive.
+
+* The `mcp.v1.tool_name` option can be used to specify tool names for RPCs.
+* Dervied names replace dots with underscores.
+* Names that don't adhere to the spec will fail at generation time.
 
 Duplicate names are only detected within one service. With `service_method` or `method_only`, two services can produce the same name, and go-sdk silently replaces a tool registered twice, so services registered on the same server must not collide (or use `runtime.WithNamePrefix`).
 
@@ -77,7 +81,7 @@ rpc GetEquityResearchReport(Request) returns (Response) {
 }
 ```
 
-The option takes precedence over the `naming` pattern. The value must match `^[a-z_][a-z0-9_-]{0,63}$`. Generation fails on an invalid value and on a duplicate name within one service; `gen.RegisterService` returns an error for both.
+The option takes precedence over the `naming` pattern and must itself follow the MCP tool-name rules above. Generation fails on an invalid value and on a duplicate name within one service; `gen.RegisterService` returns an error for both.
 
 ### Dynamic registration
 

@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package invalid;
+
+import "google/protobuf/empty.proto";
+
+option go_package = "example.com/invalid;invalid";
+
+// The derived fully_qualified name is over the MCP limit of 128 characters,
+// so generation fails. Compiled at test time; not part of the buf module.
+
+service LongNames {
+  rpc GetTheExtremelyLongAndDescriptiveReportNameThatNobodyShouldEverWriteButSomeoneEventuallyWillBecauseProtoAllowsIt(google.protobuf.Empty) returns (google.protobuf.Empty);
+}

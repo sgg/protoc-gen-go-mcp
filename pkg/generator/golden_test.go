@@ -41,9 +41,8 @@ import (
 var goldenProtoFiles = []string{
 	"testdata/test_service.proto",
 	"testdata/edge_cases.proto",
-	// Pins the three tool-naming behaviors: configured
-	// (mcp.v1.tool_name) emitted verbatim, derived names unchanged,
-	// and >64-char names hash-truncated with a letter-leading prefix.
+	// Pins tool naming: configured (mcp.v1.tool_name) emitted
+	// verbatim, derived names, and long derived names emitted in full.
 	"testdata/tool_naming.proto",
 }
 
