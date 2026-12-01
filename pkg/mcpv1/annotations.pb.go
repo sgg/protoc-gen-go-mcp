@@ -36,10 +36,12 @@ var file_mcp_v1_annotations_proto_extTypes = []protoimpl.ExtensionInfo{
 var (
 	// tool_name overrides the derived MCP tool name for this method.
 	//
-	// By default the tool name is the method's full proto name with dots
-	// replaced by underscores, hash-truncated to 64 characters when too
-	// long. Set this option to publish the method under a stable,
-	// human-chosen name instead, e.g.:
+	// Without it the tool name is derived according to protoc-gen-go-mcp's
+	// `naming` plugin option: the method's full proto name with dots
+	// replaced by underscores (fully_qualified, the default),
+	// "<Service>_<Method>" (service_method) or "<Method>" (method_only),
+	// hash-truncated to 64 characters when too long. Set this option to
+	// publish the method under a stable, human-chosen name instead, e.g.:
 	//
 	//   rpc GetEquityResearchReport(...) returns (...) {
 	//     option (mcp.v1.tool_name) = "get_equity_research_report";
