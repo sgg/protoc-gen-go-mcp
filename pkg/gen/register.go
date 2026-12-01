@@ -43,7 +43,9 @@ func DynamicNewMessage(md protoreflect.MessageDescriptor) proto.Message {
 
 // RegisterServiceOptions controls how a service is registered as MCP tools.
 type RegisterServiceOptions struct {
-	// NamePrefix prepends prefix + "_" to every tool name.
+	// NamePrefix prepends prefix + "_" to every tool name. The result must
+	// still be a valid MCP tool name (see ValidateToolName), or
+	// RegisterService returns an error.
 	NamePrefix string
 
 	// ExtraProperties adds additional properties to all tool schemas.
@@ -110,6 +112,12 @@ func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler H
 		if err != nil {
 			return err
 		}
+		if opts.NamePrefix != "" {
+			name = opts.NamePrefix + "_" + name
+			if err := ValidateToolName(name); err != nil {
+				return fmt.Errorf("%s: with NamePrefix %q: %w", method.FullName(), opts.NamePrefix, err)
+			}
+		}
 		if prev, dup := names[name]; dup {
 			return fmt.Errorf("duplicate tool name %q in service %s: claimed by both %s and %s", name, sd.FullName(), prev, method.FullName())
 		}
@@ -131,10 +139,7 @@ func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler H
 			RawOutputSchema: marshalTopLevelSchema(method.Output(), schemaOpts),
 		}
 
-		// Apply name prefix and extra properties
-		if opts.NamePrefix != "" {
-			tool.Name = opts.NamePrefix + "_" + tool.Name
-		}
+		// tm.name already carries NamePrefix.
 		if opts.ToolFilter != nil && !opts.ToolFilter(tool.Name) {
 			continue
 		}

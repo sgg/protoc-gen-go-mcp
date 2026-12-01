@@ -93,7 +93,7 @@ err := gen.RegisterService(s, serviceDescriptor, func(ctx context.Context, m pro
 }, gen.RegisterServiceOptions{})
 ```
 
-`RegisterServiceOptions.Naming` takes the same patterns as the plugin option (`gen.ToolNamingServiceMethod`, ...). `RegisterService` returns an error, registering nothing, if two methods resolve to the same tool name or a `(mcp.v1.tool_name)` is invalid.
+`RegisterServiceOptions.NamePrefix` joins with `_` like `runtime.WithNamePrefix`; `RegisterService` returns an error if a prefixed name breaks the MCP rules (generated code can't return one, and go-sdk only logs it). `RegisterServiceOptions.Naming` takes the same patterns as the plugin option (`gen.ToolNamingServiceMethod`, ...). `RegisterService` returns an error, registering nothing, if two methods resolve to the same tool name or a `(mcp.v1.tool_name)` is invalid.
 
 Messages are `dynamicpb` unless you supply `NewMessage`.
 

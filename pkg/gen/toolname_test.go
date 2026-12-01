@@ -308,3 +308,25 @@ func TestRegisterService_ConfiguredName(t *testing.T) {
 		t.Fatalf("expected tool do_the_thing, got %+v", tools)
 	}
 }
+
+// The final name, after NamePrefix, must still be a valid MCP tool name.
+func TestRegisterService_InvalidPrefixedNameError(t *testing.T) {
+	sd := testService(t, map[string]string{"DoThing": ""})
+	for name, prefix := range map[string]string{
+		"invalid character": "my prefix",
+		"too long":          strings.Repeat("p", 110), // + "_test_v1_TestService_DoThing" > 128
+	} {
+		t.Run(name, func(t *testing.T) {
+			var err error
+			session := mcptest.Connect(t, func(s *mcp.Server) {
+				err = RegisterService(s, sd, nil, RegisterServiceOptions{NamePrefix: prefix})
+			})
+			if err == nil || !strings.Contains(err.Error(), "test.v1.TestService.DoThing") {
+				t.Fatalf("RegisterService error = %v, want one naming the method", err)
+			}
+			if tools := listTools(t, session); len(tools) != 0 {
+				t.Errorf("a failed registration must register no tools, got %d", len(tools))
+			}
+		})
+	}
+}

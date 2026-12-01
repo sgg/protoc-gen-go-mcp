@@ -24,7 +24,9 @@ type Config struct {
 
 // WithNamePrefix prepends prefix + "_" to every tool name at registration
 // time. Useful when the same service is registered multiple times under
-// different names (e.g. separate database instances).
+// different names (e.g. separate database instances). The prefixed name is
+// not validated here; go-sdk logs, but still registers, a name outside the
+// MCP tool-name rules.
 func WithNamePrefix(prefix string) Option {
 	return func(c *Config) {
 		c.NamePrefix = prefix
