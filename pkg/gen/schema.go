@@ -105,7 +105,7 @@ func messageSchema(md protoreflect.MessageDescriptor, opts SchemaOptions, seen m
 				oneofMembers[string(oneof.Name())] = members
 			}
 			memberSchema := fieldSchema(nestedFd, opts, seen)
-			memberSchema["description"] = fmt.Sprintf("The value when %s=%q.", DiscriminatorKey, name)
+			appendDescription(memberSchema, fmt.Sprintf("The value when %s=%q.", DiscriminatorKey, name))
 			members.set(name, memberSchema)
 			continue
 		}
@@ -142,7 +142,7 @@ func messageSchema(md protoreflect.MessageDescriptor, opts SchemaOptions, seen m
 			props.set(k, members.vals[k])
 		}
 
-		normalFields[name] = map[string]any{
+		wrapper := map[string]any{
 			"type": "object",
 			"description": fmt.Sprintf(
 				"Exactly one of the %q group. Set %q to the chosen field name, then set only that field.",
@@ -151,16 +151,20 @@ func messageSchema(md protoreflect.MessageDescriptor, opts SchemaOptions, seen m
 			"properties": props,
 			"required":   []string{DiscriminatorKey},
 		}
+		prependDescription(wrapper, descriptorComment(oo))
+		normalFields[name] = wrapper
 		if oneofRequired(oo) {
 			required = append(required, name)
 		}
 	}
 
-	return map[string]any{
+	result := map[string]any{
 		"type":       "object",
 		"properties": normalFields,
 		"required":   required,
 	}
+	prependDescription(result, descriptorComment(md))
+	return result
 }
 
 // oneofRequired reports whether a oneof carries (buf.validate.oneof).required.
@@ -221,7 +225,9 @@ func FieldSchema(fd protoreflect.FieldDescriptor, opts SchemaOptions) map[string
 // fieldSchema is the internal implementation that threads the seen set for cycle detection.
 func fieldSchema(fd protoreflect.FieldDescriptor, opts SchemaOptions, seen map[protoreflect.FullName]int) map[string]any {
 	if fd.IsMap() {
-		return mapFieldSchema(fd, opts, seen)
+		schema := mapFieldSchema(fd, opts, seen)
+		prependDescription(schema, descriptorComment(fd))
+		return schema
 	}
 
 	var schema map[string]any
@@ -241,12 +247,49 @@ func fieldSchema(fd protoreflect.FieldDescriptor, opts SchemaOptions, seen map[p
 	}
 
 	if fd.IsList() {
-		return map[string]any{
+		// The field comment documents the list, so it goes on the array;
+		// items keep only what their type contributes (e.g. a message comment).
+		schema = map[string]any{
 			"type":  "array",
 			"items": schema,
 		}
 	}
+	prependDescription(schema, descriptorComment(fd))
 	return schema
+}
+
+// descriptorComment returns the cleaned leading comment of d from its file's
+// SourceCodeInfo, or "" when there is none. Descriptors embedded by
+// protoc-gen-go have SourceCodeInfo stripped, so this is only non-empty for
+// descriptors that kept it (protoc plugin requests, buf build images).
+func descriptorComment(d protoreflect.Descriptor) string {
+	file := d.ParentFile()
+	if file == nil {
+		return ""
+	}
+	loc := file.SourceLocations().ByDescriptor(d)
+	return strings.TrimSpace(CleanComment(loc.LeadingComments))
+}
+
+// prependDescription puts desc ahead of any description schema already has:
+// the author's comment reads first, generated notes (oneof usage, recursion
+// placeholders, well-known-type hints, the message's own comment) after it.
+func prependDescription(schema map[string]any, desc string) {
+	if desc == "" {
+		return
+	}
+	if existing, ok := schema["description"].(string); ok && existing != "" {
+		desc += "\n\n" + existing
+	}
+	schema["description"] = desc
+}
+
+// appendDescription puts note after any description schema already has.
+func appendDescription(schema map[string]any, note string) {
+	if existing, ok := schema["description"].(string); ok && existing != "" {
+		note = existing + "\n\n" + note
+	}
+	schema["description"] = note
 }
 
 func mapFieldSchema(fd protoreflect.FieldDescriptor, opts SchemaOptions, seen map[protoreflect.FullName]int) map[string]any {
