@@ -94,10 +94,10 @@ func TestValidateToolName(t *testing.T) {
 			t.Errorf("ValidateToolName(%q) = %v, want nil", n, err)
 		}
 	}
-	// Uppercase is rejected deliberately: a lowercase-only configured
-	// name can never resemble a derived "<Service>Service_<Method>"
-	// name, so downstream de-mangling heuristics (aigw toolname.Short)
-	// provably pass it through untouched.
+	// Uppercase is rejected deliberately: derived names keep proto
+	// (UpperCamel) casing, so downstream de-mangling heuristics (aigw
+	// toolname.Short) can tell a lowercase-only configured name apart and
+	// pass it through untouched.
 	invalid := []string{"", "9start", "-lead", "has space", "dot.ted", "co:lon", "Get_Dashboard", "my_FooService_Bar", strings.Repeat("a", 65)}
 	for _, n := range invalid {
 		if err := ValidateToolName(n); err == nil {
