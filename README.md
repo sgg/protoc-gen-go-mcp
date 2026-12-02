@@ -153,6 +153,4 @@ just fmt        # gofumpt (excludes generated code)
 just vendor-protos  # re-fetch vendored third-party protos (needs network)
 ```
 
-Schema checks against the OpenAI, Anthropic and Google tool-schema rules live in a separate module: `cd conformancetest && go test ./...`.
-
 The golden test (`pkg/generator/golden_test.go`) re-runs the generator in-process and compares it with the checked-in `*.pb.mcp.go` files. To cover a new case, add a `.proto` under `pkg/testdata/proto/testdata/`, add it to `goldenProtoFiles`, and run `just generate`.

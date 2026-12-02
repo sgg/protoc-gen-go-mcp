@@ -13,7 +13,6 @@ just lint        # golangci-lint run
 just generate    # regenerate test protos, golden *.pb.mcp.go, descriptors.binpb
 just fmt         # gofumpt, excludes generated code
 just vendor-protos   # re-fetch pkg/testdata/third_party from the BSR (pinned commits)
-cd conformancetest && go test ./...   # offline per-provider schema checks (nested module)
 ```
 
 `just generate` needs buf and Go but no network (it also copies proto/mcp/v1/annotations.proto into the test module; that copy is untracked): third-party protos (google/api/field_behavior, buf/validate) are vendored in `pkg/testdata/third_party/`. Protoc plugins and gofumpt are `tool` directives in go.mod (`go tool protoc-gen-go`, ...), so versions are pinned there. CI fails if `just generate` leaves a diff.
@@ -35,7 +34,6 @@ pkg/runtime/             used by generated and dynamic code
 pkg/mcpv1/               generated Go for proto/mcp/v1/annotations.proto
 pkg/testdata/            test protos (proto/), generated code and descriptors.binpb (gen/)
 internal/mcptest/        in-memory go-sdk client/server for tests
-conformancetest/         nested module: schemas checked against provider rules
 examples/gosdk/          runnable static example
 ```
 
