@@ -215,3 +215,13 @@ func TestMessageSchema_NoUnionKeywords(t *testing.T) {
 	// Regular non-oneof field is still in properties.
 	g.Expect(props).To(HaveKey("name"))
 }
+
+func TestMessageSchema_OmitRequired(t *testing.T) {
+	g := NewWithT(t)
+
+	// CreateItemRequest has a REQUIRED "name" and a oneof.
+	md := (&testdata.CreateItemRequest{}).ProtoReflect().Descriptor()
+
+	g.Expect(MessageSchema(md, SchemaOptions{})["required"]).To(ConsistOf("name"))
+	g.Expect(MessageSchema(md, SchemaOptions{OmitRequired: true})["required"]).To(BeEmpty())
+}

@@ -267,8 +267,12 @@ func asMessageObject(v any) (map[string]any, error) {
 // stringifies any subtree nested beyond DefaultMaxRecursionDepth so the output
 // matches the tool's generated output schema. It is the encode-side inverse of
 // DecodeArguments.
+//
+// Fields equal to their default are omitted (so are fields a read_mask
+// excluded): emitting zeros would present masked-out data as real values and
+// bloat large list responses. Output schemas therefore carry no "required".
 func EncodeMessage(msg proto.Message) (json.RawMessage, error) {
-	marshaled, err := (protojson.MarshalOptions{UseProtoNames: true, EmitDefaultValues: true}).Marshal(msg)
+	marshaled, err := (protojson.MarshalOptions{UseProtoNames: true}).Marshal(msg)
 	if err != nil {
 		return nil, err
 	}
