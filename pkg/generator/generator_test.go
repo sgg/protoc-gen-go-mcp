@@ -86,7 +86,7 @@ func TestGetTypeStandard(t *testing.T) {
 				return msg.ProtoReflect().Descriptor().Fields().ByName("timestamp")
 			},
 			wantSchema: func(g *WithT, schema map[string]any) {
-				g.Expect(schema["type"]).To(Equal([]string{"string", "null"}))
+				g.Expect(schema["type"]).To(Equal("string"))
 				g.Expect(schema["format"]).To(Equal("date-time"))
 			},
 		},

@@ -120,11 +120,11 @@ func TestMessageFieldSchema_WellKnownTypes_Standard(t *testing.T) {
 		check     func(g Gomega, schema map[string]any)
 	}{
 		{"timestamp", func(g Gomega, s map[string]any) {
-			g.Expect(s["type"]).To(Equal([]string{"string", "null"}))
+			g.Expect(s["type"]).To(Equal("string"))
 			g.Expect(s["format"]).To(Equal("date-time"))
 		}},
 		{"duration", func(g Gomega, s map[string]any) {
-			g.Expect(s["type"]).To(Equal([]string{"string", "null"}))
+			g.Expect(s["type"]).To(Equal("string"))
 			g.Expect(s["pattern"]).To(Equal(`^-?[0-9]+(\.[0-9]+)?s$`))
 		}},
 		{"struct_field", func(g Gomega, s map[string]any) {
@@ -144,26 +144,26 @@ func TestMessageFieldSchema_WellKnownTypes_Standard(t *testing.T) {
 			g.Expect(s["type"]).To(Equal("string"))
 		}},
 		{"any", func(g Gomega, s map[string]any) {
-			g.Expect(s["type"]).To(Equal([]string{"object", "null"}))
+			g.Expect(s["type"]).To(Equal("object"))
 			props := s["properties"].(map[string]any)
 			g.Expect(props).To(HaveKey("@type"))
 			required := s["required"].([]string)
 			g.Expect(required).To(ContainElement("@type"))
 		}},
 		{"string_value", func(g Gomega, s map[string]any) {
-			g.Expect(s["type"]).To(Equal([]string{"string", "null"}))
+			g.Expect(s["type"]).To(Equal("string"))
 		}},
 		{"int32_value", func(g Gomega, s map[string]any) {
-			g.Expect(s["type"]).To(Equal([]string{"number", "null"}))
+			g.Expect(s["type"]).To(Equal("number"))
 		}},
 		{"int64_value", func(g Gomega, s map[string]any) {
-			g.Expect(s["type"]).To(Equal([]string{"string", "null"}))
+			g.Expect(s["type"]).To(Equal("string"))
 		}},
 		{"bool_value", func(g Gomega, s map[string]any) {
-			g.Expect(s["type"]).To(Equal([]string{"boolean", "null"}))
+			g.Expect(s["type"]).To(Equal("boolean"))
 		}},
 		{"bytes_value", func(g Gomega, s map[string]any) {
-			g.Expect(s["type"]).To(Equal([]string{"string", "null"}))
+			g.Expect(s["type"]).To(Equal("string"))
 			g.Expect(s["format"]).To(Equal("byte"))
 		}},
 	}
@@ -470,7 +470,7 @@ func TestRepeatedMessageFields(t *testing.T) {
 		tsSchema := props["timestamps"].(map[string]any)
 		g.Expect(tsSchema["type"]).To(Equal("array"))
 		tsItems := tsSchema["items"].(map[string]any)
-		g.Expect(tsItems["type"]).To(Equal([]string{"string", "null"}))
+		g.Expect(tsItems["type"]).To(Equal("string"))
 		g.Expect(tsItems["format"]).To(Equal("date-time"))
 	})
 }

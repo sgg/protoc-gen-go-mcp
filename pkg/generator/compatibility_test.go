@@ -138,9 +138,10 @@ func TestCompat(t *testing.T) {
 			errorContains: `missing properties: 'required_field'`,
 		},
 		{
-			name:         "nullable timestamp as null",
-			input:        &testdata.WktTestMessage{}, // Empty message, timestamp is nil
-			rawJsonInput: json.RawMessage(`{"timestamp": null}`),
+			name:          "timestamp null is not advertised",
+			input:         &testdata.WktTestMessage{}, // Empty message, timestamp is nil
+			rawJsonInput:  json.RawMessage(`{"timestamp": null}`),
+			errorExpected: true, // the schema has a single type; the runtime still tolerates null
 		},
 		{
 			name: "map as object",
@@ -516,23 +517,23 @@ func TestWrapperTypesSchema(t *testing.T) {
 
 		// StringValue
 		sv := props["string_value"].(map[string]any)
-		g.Expect(sv["type"]).To(Equal([]string{"string", "null"}))
+		g.Expect(sv["type"]).To(Equal("string"))
 
 		// Int32Value
 		i32v := props["int32_value"].(map[string]any)
-		g.Expect(i32v["type"]).To(Equal([]string{"number", "null"}))
+		g.Expect(i32v["type"]).To(Equal("number"))
 
 		// Int64Value
 		i64v := props["int64_value"].(map[string]any)
-		g.Expect(i64v["type"]).To(Equal([]string{"string", "null"}))
+		g.Expect(i64v["type"]).To(Equal("string"))
 
 		// BoolValue
 		bv := props["bool_value"].(map[string]any)
-		g.Expect(bv["type"]).To(Equal([]string{"boolean", "null"}))
+		g.Expect(bv["type"]).To(Equal("boolean"))
 
 		// BytesValue
 		byv := props["bytes_value"].(map[string]any)
-		g.Expect(byv["type"]).To(Equal([]string{"string", "null"}))
+		g.Expect(byv["type"]).To(Equal("string"))
 		g.Expect(byv["format"]).To(Equal("byte"))
 
 		// No "nullable" key anywhere
@@ -553,7 +554,7 @@ func TestDurationFieldSchema(t *testing.T) {
 
 	fg := &FileGenerator{}
 	schema := fg.getType(fd)
-	g.Expect(schema["type"]).To(Equal([]string{"string", "null"}))
+	g.Expect(schema["type"]).To(Equal("string"))
 	g.Expect(schema["pattern"]).To(Equal(`^-?[0-9]+(\.[0-9]+)?s$`))
 }
 
@@ -577,7 +578,7 @@ func TestAnyTypeSchema(t *testing.T) {
 		g := NewWithT(t)
 		fg := &FileGenerator{}
 		schema := fg.getType(fd)
-		g.Expect(schema["type"]).To(Equal([]string{"object", "null"}))
+		g.Expect(schema["type"]).To(Equal("object"))
 		props := schema["properties"].(map[string]any)
 		g.Expect(props).To(HaveKey("@type"))
 		g.Expect(props).To(HaveKey("value"))
