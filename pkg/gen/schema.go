@@ -37,6 +37,13 @@ type SchemaOptions struct {
 	// (though it's not strictly enforced), so the default keeps total depth
 	// manageable while still giving LLMs useful field-level detail.
 	MaxRecursionDepth int
+
+	// OmitRequired drops every "required" entry derived from field_behavior
+	// REQUIRED or (buf.validate.oneof).required. Output schemas set it: those
+	// annotations describe requests, and responses omit default-valued and
+	// mask-excluded fields, so listing them as required would make valid
+	// responses fail client-side validation.
+	OmitRequired bool
 }
 
 // DiscriminatorKey is the property name of the oneof discriminator emitted in
@@ -111,7 +118,7 @@ func messageSchema(md protoreflect.MessageDescriptor, opts SchemaOptions, seen m
 		}
 
 		normalFields[name] = fieldSchema(nestedFd, opts, seen)
-		if IsFieldRequired(nestedFd) {
+		if !opts.OmitRequired && IsFieldRequired(nestedFd) {
 			required = append(required, name)
 		}
 	}
@@ -153,7 +160,7 @@ func messageSchema(md protoreflect.MessageDescriptor, opts SchemaOptions, seen m
 		}
 		prependDescription(wrapper, descriptorComment(oo))
 		normalFields[name] = wrapper
-		if oneofRequired(oo) {
+		if !opts.OmitRequired && oneofRequired(oo) {
 			required = append(required, name)
 		}
 	}
@@ -562,8 +569,14 @@ func ToolForMethod(method protoreflect.MethodDescriptor, comment string, naming 
 		Name:            toolName,
 		Description:     CleanComment(comment),
 		RawInputSchema:  marshalTopLevelSchema(method.Input(), SchemaOptions{}),
-		RawOutputSchema: marshalTopLevelSchema(method.Output(), SchemaOptions{}),
+		RawOutputSchema: marshalTopLevelSchema(method.Output(), outputSchemaOptions(SchemaOptions{})),
 	}, nil
+}
+
+// outputSchemaOptions returns opts adjusted for a response message.
+func outputSchemaOptions(opts SchemaOptions) SchemaOptions {
+	opts.OmitRequired = true
+	return opts
 }
 
 // marshalTopLevelSchema generates and marshals a JSON schema for a top-level

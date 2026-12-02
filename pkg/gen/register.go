@@ -137,7 +137,7 @@ func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler H
 			Name:            tm.name,
 			Description:     CleanComment(comment),
 			RawInputSchema:  marshalTopLevelSchema(method.Input(), schemaOpts),
-			RawOutputSchema: marshalTopLevelSchema(method.Output(), schemaOpts),
+			RawOutputSchema: marshalTopLevelSchema(method.Output(), outputSchemaOptions(schemaOpts)),
 		}
 
 		// tm.name already carries NamePrefix.
