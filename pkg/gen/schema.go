@@ -323,9 +323,9 @@ func messageFieldSchema(fd protoreflect.FieldDescriptor, opts SchemaOptions, see
 	fullName := string(fd.Message().FullName())
 	switch fullName {
 	case "google.protobuf.Timestamp":
-		return map[string]any{"type": []string{"string", "null"}, "format": "date-time"}
+		return map[string]any{"type": "string", "format": "date-time"}
 	case "google.protobuf.Duration":
-		return map[string]any{"type": []string{"string", "null"}, "pattern": `^-?[0-9]+(\.[0-9]+)?s$`}
+		return map[string]any{"type": "string", "pattern": `^-?[0-9]+(\.[0-9]+)?s$`}
 	case "google.protobuf.Struct":
 		return map[string]any{
 			"type":                 "object",
@@ -345,7 +345,7 @@ func messageFieldSchema(fd protoreflect.FieldDescriptor, opts SchemaOptions, see
 		return map[string]any{"type": "string"}
 	case "google.protobuf.Any":
 		return map[string]any{
-			"type": []string{"object", "null"},
+			"type": "object",
 			"properties": map[string]any{
 				"@type": map[string]any{"type": "string"},
 				"value": map[string]any{},
@@ -354,15 +354,15 @@ func messageFieldSchema(fd protoreflect.FieldDescriptor, opts SchemaOptions, see
 		}
 	case "google.protobuf.DoubleValue", "google.protobuf.FloatValue",
 		"google.protobuf.Int32Value", "google.protobuf.UInt32Value":
-		return map[string]any{"type": []string{"number", "null"}}
+		return map[string]any{"type": "number"}
 	case "google.protobuf.Int64Value", "google.protobuf.UInt64Value":
-		return map[string]any{"type": []string{"string", "null"}}
+		return map[string]any{"type": "string"}
 	case "google.protobuf.StringValue":
-		return map[string]any{"type": []string{"string", "null"}}
+		return map[string]any{"type": "string"}
 	case "google.protobuf.BoolValue":
-		return map[string]any{"type": []string{"boolean", "null"}}
+		return map[string]any{"type": "boolean"}
 	case "google.protobuf.BytesValue":
-		return map[string]any{"type": []string{"string", "null"}, "format": "byte"}
+		return map[string]any{"type": "string", "format": "byte"}
 	default:
 		return messageSchema(fd.Message(), opts, seen)
 	}
@@ -581,8 +581,7 @@ func outputSchemaOptions(opts SchemaOptions) SchemaOptions {
 
 // marshalTopLevelSchema generates and marshals a JSON schema for a top-level
 // message (RPC input or output). It forces the top-level "type" to plain
-// "object" so the schema satisfies MCP's requirement even when the underlying
-// MessageSchema would emit a nullable type.
+// "object" so the schema always satisfies MCP's requirement.
 func marshalTopLevelSchema(md protoreflect.MessageDescriptor, opts SchemaOptions) json.RawMessage {
 	schema := MessageSchema(md, opts)
 	schema["type"] = "object"

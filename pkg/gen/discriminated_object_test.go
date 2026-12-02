@@ -70,8 +70,7 @@ func TestSchema_NoTopLevelOrNestedUnions(t *testing.T) {
 			for _, md := range []protoreflect.MessageDescriptor{m.Input(), m.Output()} {
 				schema := MessageSchema(md, SchemaOptions{})
 				if schema["type"] != "object" {
-					// top-level may be []string{"object","null"}; marshalTopLevelSchema
-					// forces "object", so emulate that here.
+					// marshalTopLevelSchema forces "object", so emulate that here.
 					schema["type"] = "object"
 				}
 				raw, err := json.Marshal(schema)

@@ -122,7 +122,7 @@ When a handler or forwarded client returns an error, the tool result has `isErro
 | `Timestamp`, `Duration` | `string` (date-time, duration pattern) |
 | `Struct`, `Value`, `ListValue` | `object`, any value, `array` |
 | `Any` | `object` with `@type` and `value` |
-| wrapper types | nullable scalar |
+| wrapper types | the wrapped scalar's schema |
 
 A `oneof` is a nested object keyed by the oneof name. Its `which` property names the chosen field, in an enum, and only that field is set. The wrapper is rewritten into the protojson shape before decoding, and responses are wrapped the same way. This keeps the top-level schema a plain `object`, because providers reject a top-level `anyOf`.
 
