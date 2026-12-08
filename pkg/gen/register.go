@@ -66,7 +66,7 @@ type RegisterServiceOptions struct {
 	CommentProvider func(method protoreflect.MethodDescriptor) string
 
 	// Naming selects how tool names are derived for methods without a
-	// (mcp.v1.tool_name) option. The zero value is ToolNamingFullyQualified.
+	// (pggmcp.v1alpha1.tool_name) option. The zero value is ToolNamingFullyQualified.
 	// Duplicates are only detected within this service: go-sdk's AddTool
 	// silently replaces a tool registered twice, so services registered on
 	// the same server must not produce the same name.
@@ -83,7 +83,7 @@ type RegisterServiceOptions struct {
 //
 // It validates the whole service first and returns an error, registering
 // nothing, if any method cannot be exposed as a tool: unsupported types, an
-// invalid (mcp.v1.tool_name), or two methods resolving to the same name.
+// invalid (pggmcp.v1alpha1.tool_name), or two methods resolving to the same name.
 func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler Handler, opts RegisterServiceOptions) error {
 	if opts.NewMessage == nil {
 		opts.NewMessage = DynamicNewMessage

@@ -65,19 +65,19 @@ The `naming` plugin option chooses how names are derived (`opt: naming=service_m
 
 Names follow the [MCP tool-name rules](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#tool-names): 1 to 128 characters of `A-Z a-z 0-9 _ - .`, case-sensitive.
 
-* The `mcp.v1.tool_name` option can be used to specify tool names for RPCs.
+* The `pggmcp.v1alpha1.tool_name` option can be used to specify tool names for RPCs.
 * Dervied names replace dots with underscores.
 * Names that don't adhere to the spec will fail at generation time.
 
 Duplicate names are only detected within one service. With `service_method` or `method_only`, two services can produce the same name, and go-sdk silently replaces a tool registered twice, so services registered on the same server must not collide (or use `runtime.WithNamePrefix`).
 
-To publish a method under a stable name, set the `(mcp.v1.tool_name)` option (`proto/mcp/v1/annotations.proto`):
+To publish a method under a stable name, set the `(pggmcp.v1alpha1.tool_name)` option (`proto/pggmcp/v1alpha1/annotations.proto`):
 
 ```proto
-import "mcp/v1/annotations.proto";
+import "pggmcp/v1alpha1/annotations.proto";
 
 rpc GetEquityResearchReport(Request) returns (Response) {
-  option (mcp.v1.tool_name) = "get_equity_research_report";
+  option (pggmcp.v1alpha1.tool_name) = "get_equity_research_report";
 }
 ```
 
@@ -93,7 +93,7 @@ err := gen.RegisterService(s, serviceDescriptor, func(ctx context.Context, m pro
 }, gen.RegisterServiceOptions{})
 ```
 
-`RegisterServiceOptions.NamePrefix` joins with `_` like `runtime.WithNamePrefix`; `RegisterService` returns an error if a prefixed name breaks the MCP rules (generated code can't return one, and go-sdk only logs it). `RegisterServiceOptions.Naming` takes the same patterns as the plugin option (`gen.ToolNamingServiceMethod`, ...). `RegisterService` returns an error, registering nothing, if two methods resolve to the same tool name or a `(mcp.v1.tool_name)` is invalid.
+`RegisterServiceOptions.NamePrefix` joins with `_` like `runtime.WithNamePrefix`; `RegisterService` returns an error if a prefixed name breaks the MCP rules (generated code can't return one, and go-sdk only logs it). `RegisterServiceOptions.Naming` takes the same patterns as the plugin option (`gen.ToolNamingServiceMethod`, ...). `RegisterService` returns an error, registering nothing, if two methods resolve to the same tool name or a `(pggmcp.v1alpha1.tool_name)` is invalid.
 
 Messages are `dynamicpb` unless you supply `NewMessage`.
 

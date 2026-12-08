@@ -32,7 +32,7 @@ func main() {
 	naming := flagSet.String(
 		"naming",
 		gen.ToolNamingFullyQualified.String(),
-		"How tool names are derived for methods without a (mcp.v1.tool_name) option: fully_qualified (pkg_Service_Method), service_method (Service_Method) or method_only (Method).",
+		"How tool names are derived for methods without a (pggmcp.v1alpha1.tool_name) option: fully_qualified (pkg_Service_Method), service_method (Service_Method) or method_only (Method).",
 	)
 
 	protogen.Options{

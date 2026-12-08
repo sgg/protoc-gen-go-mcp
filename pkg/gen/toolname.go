@@ -9,7 +9,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/descriptorpb"
 
-	mcpv1 "github.com/sgg/protoc-gen-go-mcp/pkg/mcpv1"
+	pggmcp "github.com/sgg/protoc-gen-go-mcp/pkg/pggmcp/v1alpha1"
 )
 
 // MaxToolNameLength is the MCP specification's tool name length limit.
@@ -31,7 +31,7 @@ func ValidateToolName(name string) error {
 	return nil
 }
 
-// ConfiguredToolName returns the (mcp.v1.tool_name) option on the
+// ConfiguredToolName returns the (pggmcp.v1alpha1.tool_name) option on the
 // method and whether it is set at all. Presence is reported separately
 // from the value so an explicitly authored empty string is
 // distinguishable from an absent option — the generator must reject
@@ -42,15 +42,15 @@ func ConfiguredToolName(method protoreflect.MethodDescriptor) (string, bool) {
 	if !ok || opts == nil {
 		return "", false
 	}
-	if !proto.HasExtension(opts, mcpv1.E_ToolName) {
+	if !proto.HasExtension(opts, pggmcp.E_ToolName) {
 		return "", false
 	}
-	name, _ := proto.GetExtension(opts, mcpv1.E_ToolName).(string)
+	name, _ := proto.GetExtension(opts, pggmcp.E_ToolName).(string)
 	return name, true
 }
 
 // ToolNaming selects how a tool name is derived for a method that has no
-// (mcp.v1.tool_name) option. The zero value is ToolNamingFullyQualified.
+// (pggmcp.v1alpha1.tool_name) option. The zero value is ToolNamingFullyQualified.
 type ToolNaming int
 
 const (
@@ -93,7 +93,7 @@ func ParseToolNaming(s string) (ToolNaming, error) {
 }
 
 // ToolNameForMethod resolves the MCP tool name for a method: the
-// (mcp.v1.tool_name) option when set, otherwise the name derived by
+// (pggmcp.v1alpha1.tool_name) option when set, otherwise the name derived by
 // naming. A set but invalid option (including an explicitly empty one), or
 // a derived name over MaxToolNameLength, is an error, so neither the
 // generator nor dynamic registration publishes a name outside the MCP
@@ -101,7 +101,7 @@ func ParseToolNaming(s string) (ToolNaming, error) {
 func ToolNameForMethod(method protoreflect.MethodDescriptor, naming ToolNaming) (string, error) {
 	if name, ok := ConfiguredToolName(method); ok {
 		if err := ValidateToolName(name); err != nil {
-			return "", fmt.Errorf("%s: (mcp.v1.tool_name): %w", method.FullName(), err)
+			return "", fmt.Errorf("%s: (pggmcp.v1alpha1.tool_name): %w", method.FullName(), err)
 		}
 		return name, nil
 	}
@@ -119,7 +119,7 @@ func ToolNameForMethod(method protoreflect.MethodDescriptor, naming ToolNaming) 
 		return "", fmt.Errorf("%s: unknown tool naming %v", method.FullName(), naming)
 	}
 	if err := ValidateToolName(derived); err != nil {
-		return "", fmt.Errorf("%s: derived %s tool name: %w; set (mcp.v1.tool_name) or use a shorter naming pattern", method.FullName(), naming, err)
+		return "", fmt.Errorf("%s: derived %s tool name: %w; set (pggmcp.v1alpha1.tool_name) or use a shorter naming pattern", method.FullName(), naming, err)
 	}
 	return derived, nil
 }

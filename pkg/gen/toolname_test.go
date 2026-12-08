@@ -14,11 +14,11 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/descriptorpb"
 
-	mcpv1 "github.com/sgg/protoc-gen-go-mcp/pkg/mcpv1"
+	pggmcp "github.com/sgg/protoc-gen-go-mcp/pkg/pggmcp/v1alpha1"
 )
 
 // methodSpec describes one method of a test service; a non-nil
-// toolName sets the (mcp.v1.tool_name) option (including explicitly
+// toolName sets the (pggmcp.v1alpha1.tool_name) option (including explicitly
 // empty values).
 type methodSpec struct {
 	name     string
@@ -38,7 +38,7 @@ func testServiceProto(t *testing.T, serviceName string, methods []methodSpec) pr
 		}
 		if m.toolName != nil {
 			opts := &descriptorpb.MethodOptions{}
-			proto.SetExtension(opts, mcpv1.E_ToolName, *m.toolName)
+			proto.SetExtension(opts, pggmcp.E_ToolName, *m.toolName)
 			mdp.Options = opts
 		}
 		mdps = append(mdps, mdp)
@@ -62,7 +62,7 @@ func testServiceProto(t *testing.T, serviceName string, methods []methodSpec) pr
 }
 
 // testService builds a TestService with methods in sorted-name order;
-// a non-empty toolName sets the (mcp.v1.tool_name) option.
+// a non-empty toolName sets the (pggmcp.v1alpha1.tool_name) option.
 func testService(t *testing.T, methods map[string]string) protoreflect.ServiceDescriptor {
 	t.Helper()
 	names := make([]string, 0, len(methods))
@@ -140,7 +140,7 @@ func TestToolNameForMethod(t *testing.T) {
 				if got != "" {
 					t.Errorf("name on error = %q, want empty", got)
 				}
-				for _, want := range []string{"test.v1.TestService.DoThing", "(mcp.v1.tool_name)", `"not valid"`} {
+				for _, want := range []string{"test.v1.TestService.DoThing", "(pggmcp.v1alpha1.tool_name)", `"not valid"`} {
 					if !strings.Contains(err.Error(), want) {
 						t.Errorf("error %q should mention %s", err, want)
 					}
@@ -167,7 +167,7 @@ func TestToolNameForMethod_Length(t *testing.T) {
 	if err == nil {
 		t.Fatalf("fully_qualified = %q (len %d), want error", got, len(got))
 	}
-	for _, want := range []string{"test.v1.TestService." + method, "128", "(mcp.v1.tool_name)"} {
+	for _, want := range []string{"test.v1.TestService." + method, "128", "(pggmcp.v1alpha1.tool_name)"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error %q should mention %s", err, want)
 		}

@@ -21,7 +21,7 @@
 package testdata
 
 import (
-	_ "github.com/sgg/protoc-gen-go-mcp/pkg/mcpv1"
+	_ "github.com/sgg/protoc-gen-go-mcp/pkg/pggmcp/v1alpha1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -128,7 +128,7 @@ var File_testdata_tool_naming_proto protoreflect.FileDescriptor
 
 const file_testdata_tool_naming_proto_rawDesc = "" +
 	"\n" +
-	"\x1atestdata/tool_naming.proto\x12\btestdata\x1a\x18mcp/v1/annotations.proto\"#\n" +
+	"\x1atestdata/tool_naming.proto\x12\btestdata\x1a!pggmcp/v1alpha1/annotations.proto\"#\n" +
 	"\x11ToolNamingRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\",\n" +
 	"\x12ToolNamingResponse\x12\x16\n" +
