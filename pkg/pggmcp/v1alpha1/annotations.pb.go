@@ -11,6 +11,7 @@ import (
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	descriptorpb "google.golang.org/protobuf/types/descriptorpb"
 	reflect "reflect"
+	sync "sync"
 	unsafe "unsafe"
 )
 
@@ -21,6 +22,90 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// ToolAnnotations are the MCP [tool annotation](https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations)
+// hints.
+// They are hints for clients, not guarantees, and not a security boundary.
+// Each field has explicit presence: an unset field is left out of the tool
+// definition so the MCP default applies, which matters for destructive_hint
+// because its default is true.
+type ToolAnnotations struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// title: a human-readable display name for the tool, emitted as the
+	// annotations title. An empty string is treated as unset.
+	Title *string `protobuf:"bytes,1,opt,name=title,proto3,oneof" json:"title,omitempty"`
+	// read_only_hint: the tool does not modify its environment. MCP default: false.
+	ReadOnlyHint *bool `protobuf:"varint,2,opt,name=read_only_hint,json=readOnlyHint,proto3,oneof" json:"read_only_hint,omitempty"`
+	// destructive_hint: the tool may perform destructive updates rather than
+	// purely additive ones. Meaningful only when the tool is not read-only.
+	// MCP default: true. Setting both read_only_hint and destructive_hint to
+	// true fails code generation.
+	DestructiveHint *bool `protobuf:"varint,3,opt,name=destructive_hint,json=destructiveHint,proto3,oneof" json:"destructive_hint,omitempty"`
+	// idempotent_hint: calling the tool repeatedly with the same arguments has
+	// no additional effect. Meaningful only when the tool is not read-only.
+	// MCP default: false.
+	IdempotentHint *bool `protobuf:"varint,4,opt,name=idempotent_hint,json=idempotentHint,proto3,oneof" json:"idempotent_hint,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ToolAnnotations) Reset() {
+	*x = ToolAnnotations{}
+	mi := &file_pggmcp_v1alpha1_annotations_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ToolAnnotations) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ToolAnnotations) ProtoMessage() {}
+
+func (x *ToolAnnotations) ProtoReflect() protoreflect.Message {
+	mi := &file_pggmcp_v1alpha1_annotations_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ToolAnnotations.ProtoReflect.Descriptor instead.
+func (*ToolAnnotations) Descriptor() ([]byte, []int) {
+	return file_pggmcp_v1alpha1_annotations_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ToolAnnotations) GetTitle() string {
+	if x != nil && x.Title != nil {
+		return *x.Title
+	}
+	return ""
+}
+
+func (x *ToolAnnotations) GetReadOnlyHint() bool {
+	if x != nil && x.ReadOnlyHint != nil {
+		return *x.ReadOnlyHint
+	}
+	return false
+}
+
+func (x *ToolAnnotations) GetDestructiveHint() bool {
+	if x != nil && x.DestructiveHint != nil {
+		return *x.DestructiveHint
+	}
+	return false
+}
+
+func (x *ToolAnnotations) GetIdempotentHint() bool {
+	if x != nil && x.IdempotentHint != nil {
+		return *x.IdempotentHint
+	}
+	return false
+}
+
 var file_pggmcp_v1alpha1_annotations_proto_extTypes = []protoimpl.ExtensionInfo{
 	{
 		ExtendedType:  (*descriptorpb.MethodOptions)(nil),
@@ -28,6 +113,14 @@ var file_pggmcp_v1alpha1_annotations_proto_extTypes = []protoimpl.ExtensionInfo{
 		Field:         58800,
 		Name:          "pggmcp.v1alpha1.tool_name",
 		Tag:           "bytes,58800,opt,name=tool_name",
+		Filename:      "pggmcp/v1alpha1/annotations.proto",
+	},
+	{
+		ExtendedType:  (*descriptorpb.MethodOptions)(nil),
+		ExtensionType: (*ToolAnnotations)(nil),
+		Field:         58801,
+		Name:          "pggmcp.v1alpha1.tool_annotations",
+		Tag:           "bytes,58801,opt,name=tool_annotations",
 		Filename:      "pggmcp/v1alpha1/annotations.proto",
 	},
 }
@@ -56,24 +149,56 @@ var (
 	//
 	// optional string tool_name = 58800;
 	E_ToolName = &file_pggmcp_v1alpha1_annotations_proto_extTypes[0]
+	// tool_annotations sets MCP tool annotations (behavioral hints) for this
+	// method's tool. Unset hints are omitted so MCP clients apply the
+	// specification defaults. See ToolAnnotations.
+	//
+	// optional pggmcp.v1alpha1.ToolAnnotations tool_annotations = 58801;
+	E_ToolAnnotations = &file_pggmcp_v1alpha1_annotations_proto_extTypes[1]
 )
 
 var File_pggmcp_v1alpha1_annotations_proto protoreflect.FileDescriptor
 
 const file_pggmcp_v1alpha1_annotations_proto_rawDesc = "" +
 	"\n" +
-	"!pggmcp/v1alpha1/annotations.proto\x12\x0fpggmcp.v1alpha1\x1a google/protobuf/descriptor.proto:=\n" +
-	"\ttool_name\x12\x1e.google.protobuf.MethodOptions\x18\xb0\xcb\x03 \x01(\tR\btoolNameBEZCgithub.com/sgg/protoc-gen-go-mcp/pkg/pggmcp/v1alpha1;pggmcpv1alpha1b\x06proto3"
+	"!pggmcp/v1alpha1/annotations.proto\x12\x0fpggmcp.v1alpha1\x1a google/protobuf/descriptor.proto\"\xfb\x01\n" +
+	"\x0fToolAnnotations\x12\x19\n" +
+	"\x05title\x18\x01 \x01(\tH\x00R\x05title\x88\x01\x01\x12)\n" +
+	"\x0eread_only_hint\x18\x02 \x01(\bH\x01R\freadOnlyHint\x88\x01\x01\x12.\n" +
+	"\x10destructive_hint\x18\x03 \x01(\bH\x02R\x0fdestructiveHint\x88\x01\x01\x12,\n" +
+	"\x0fidempotent_hint\x18\x04 \x01(\bH\x03R\x0eidempotentHint\x88\x01\x01B\b\n" +
+	"\x06_titleB\x11\n" +
+	"\x0f_read_only_hintB\x13\n" +
+	"\x11_destructive_hintB\x12\n" +
+	"\x10_idempotent_hint:=\n" +
+	"\ttool_name\x12\x1e.google.protobuf.MethodOptions\x18\xb0\xcb\x03 \x01(\tR\btoolName:m\n" +
+	"\x10tool_annotations\x12\x1e.google.protobuf.MethodOptions\x18\xb1\xcb\x03 \x01(\v2 .pggmcp.v1alpha1.ToolAnnotationsR\x0ftoolAnnotationsBEZCgithub.com/sgg/protoc-gen-go-mcp/pkg/pggmcp/v1alpha1;pggmcpv1alpha1b\x06proto3"
 
+var (
+	file_pggmcp_v1alpha1_annotations_proto_rawDescOnce sync.Once
+	file_pggmcp_v1alpha1_annotations_proto_rawDescData []byte
+)
+
+func file_pggmcp_v1alpha1_annotations_proto_rawDescGZIP() []byte {
+	file_pggmcp_v1alpha1_annotations_proto_rawDescOnce.Do(func() {
+		file_pggmcp_v1alpha1_annotations_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_pggmcp_v1alpha1_annotations_proto_rawDesc), len(file_pggmcp_v1alpha1_annotations_proto_rawDesc)))
+	})
+	return file_pggmcp_v1alpha1_annotations_proto_rawDescData
+}
+
+var file_pggmcp_v1alpha1_annotations_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_pggmcp_v1alpha1_annotations_proto_goTypes = []any{
-	(*descriptorpb.MethodOptions)(nil), // 0: google.protobuf.MethodOptions
+	(*ToolAnnotations)(nil),            // 0: pggmcp.v1alpha1.ToolAnnotations
+	(*descriptorpb.MethodOptions)(nil), // 1: google.protobuf.MethodOptions
 }
 var file_pggmcp_v1alpha1_annotations_proto_depIdxs = []int32{
-	0, // 0: pggmcp.v1alpha1.tool_name:extendee -> google.protobuf.MethodOptions
-	1, // [1:1] is the sub-list for method output_type
-	1, // [1:1] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	0, // [0:1] is the sub-list for extension extendee
+	1, // 0: pggmcp.v1alpha1.tool_name:extendee -> google.protobuf.MethodOptions
+	1, // 1: pggmcp.v1alpha1.tool_annotations:extendee -> google.protobuf.MethodOptions
+	0, // 2: pggmcp.v1alpha1.tool_annotations:type_name -> pggmcp.v1alpha1.ToolAnnotations
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	2, // [2:3] is the sub-list for extension type_name
+	0, // [0:2] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
 }
 
@@ -82,18 +207,20 @@ func file_pggmcp_v1alpha1_annotations_proto_init() {
 	if File_pggmcp_v1alpha1_annotations_proto != nil {
 		return
 	}
+	file_pggmcp_v1alpha1_annotations_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_pggmcp_v1alpha1_annotations_proto_rawDesc), len(file_pggmcp_v1alpha1_annotations_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   0,
-			NumExtensions: 1,
+			NumMessages:   1,
+			NumExtensions: 2,
 			NumServices:   0,
 		},
 		GoTypes:           file_pggmcp_v1alpha1_annotations_proto_goTypes,
 		DependencyIndexes: file_pggmcp_v1alpha1_annotations_proto_depIdxs,
+		MessageInfos:      file_pggmcp_v1alpha1_annotations_proto_msgTypes,
 		ExtensionInfos:    file_pggmcp_v1alpha1_annotations_proto_extTypes,
 	}.Build()
 	File_pggmcp_v1alpha1_annotations_proto = out.File

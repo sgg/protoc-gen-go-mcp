@@ -19,8 +19,10 @@ import (
 	"go/token"
 	"path"
 	"path/filepath"
+	"strings"
 	"text/template"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/sgg/protoc-gen-go-mcp/pkg/gen"
 	"github.com/sgg/protoc-gen-go-mcp/pkg/runtime"
 	"google.golang.org/protobuf/compiler/protogen"
@@ -132,8 +134,32 @@ func ForwardTo{{$key}}Client(s *mcp.Server, client {{$key}}Client, opts ...runti
 // jsontext.Value instead of json.RawMessage), which made generated output
 // depend on the toolchain that ran the generator.
 func toolLiteral(t runtime.Tool) string {
-	return fmt.Sprintf("runtime.Tool{Name: %q, Description: %q, RawInputSchema: json.RawMessage(%q), RawOutputSchema: json.RawMessage(%q)}",
-		t.Name, t.Description, string(t.RawInputSchema), string(t.RawOutputSchema))
+	return fmt.Sprintf("runtime.Tool{Name: %q, Description: %q, RawInputSchema: json.RawMessage(%q), RawOutputSchema: json.RawMessage(%q)%s}",
+		t.Name, t.Description, string(t.RawInputSchema), string(t.RawOutputSchema), annotationsLiteral(t.Annotations))
+}
+
+// annotationsLiteral renders the ", Annotations: ..." field of a Tool
+// literal, or "" when there are none. Only hints that are set are emitted so
+// the MCP defaults still apply to the rest.
+func annotationsLiteral(a *mcp.ToolAnnotations) string {
+	if a == nil {
+		return ""
+	}
+	var fields []string
+	if a.Title != "" {
+		fields = append(fields, fmt.Sprintf("Title: %q", a.Title))
+	}
+	if a.ReadOnlyHint {
+		fields = append(fields, "ReadOnlyHint: true")
+	}
+	if a.DestructiveHint != nil {
+		// A pointer to a fresh bool: the literal sits in a package-level var.
+		fields = append(fields, fmt.Sprintf("DestructiveHint: runtime.Ptr(%t)", *a.DestructiveHint))
+	}
+	if a.IdempotentHint {
+		fields = append(fields, "IdempotentHint: true")
+	}
+	return ", Annotations: &mcp.ToolAnnotations{" + strings.Join(fields, ", ") + "}"
 }
 
 type TplParams struct {

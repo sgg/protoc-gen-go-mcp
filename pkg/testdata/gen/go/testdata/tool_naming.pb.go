@@ -136,7 +136,14 @@ const file_testdata_tool_naming_proto_rawDesc = "" +
 	"\x11ToolNamingService\x12\\\n" +
 	"\fGetDashboard\x12\x1b.testdata.ToolNamingRequest\x1a\x1c.testdata.ToolNamingResponse\"\x11\x82\xdb\x1c\rget_dashboard\x12H\n" +
 	"\tGetWidget\x12\x1b.testdata.ToolNamingRequest\x1a\x1c.testdata.ToolNamingResponse\"\x00\x12v\n" +
-	"7GetEquityResearchReportForInstitutionalAndRetailClients\x12\x1b.testdata.ToolNamingRequest\x1a\x1c.testdata.ToolNamingResponse\"\x00B\x9e\x01\n" +
+	"7GetEquityResearchReportForInstitutionalAndRetailClients\x12\x1b.testdata.ToolNamingRequest\x1a\x1c.testdata.ToolNamingResponse\"\x002\xe5\x02\n" +
+	"\x16ToolAnnotationsService\x12X\n" +
+	"\bGetThing\x12\x1b.testdata.ToolNamingRequest\x1a\x1c.testdata.ToolNamingResponse\"\x11\x8a\xdb\x1c\r\n" +
+	"\tGet Thing\x10\x01\x12R\n" +
+	"\vUpsertThing\x12\x1b.testdata.ToolNamingRequest\x1a\x1c.testdata.ToolNamingResponse\"\b\x8a\xdb\x1c\x04\x18\x00 \x01\x12R\n" +
+	"\vDeleteThing\x12\x1b.testdata.ToolNamingRequest\x1a\x1c.testdata.ToolNamingResponse\"\b\x8a\xdb\x1c\x04\x18\x01 \x01\x12I\n" +
+	"\n" +
+	"PlainThing\x12\x1b.testdata.ToolNamingRequest\x1a\x1c.testdata.ToolNamingResponse\"\x00B\x9e\x01\n" +
 	"\fcom.testdataB\x0fToolNamingProtoP\x01Z=github.com/sgg/protoc-gen-go-mcp/pkg/testdata/gen/go/testdata\xa2\x02\x03TXX\xaa\x02\bTestdata\xca\x02\bTestdata\xe2\x02\x14Testdata\\GPBMetadata\xea\x02\bTestdatab\x06proto3"
 
 var (
@@ -160,11 +167,19 @@ var file_testdata_tool_naming_proto_depIdxs = []int32{
 	0, // 0: testdata.ToolNamingService.GetDashboard:input_type -> testdata.ToolNamingRequest
 	0, // 1: testdata.ToolNamingService.GetWidget:input_type -> testdata.ToolNamingRequest
 	0, // 2: testdata.ToolNamingService.GetEquityResearchReportForInstitutionalAndRetailClients:input_type -> testdata.ToolNamingRequest
-	1, // 3: testdata.ToolNamingService.GetDashboard:output_type -> testdata.ToolNamingResponse
-	1, // 4: testdata.ToolNamingService.GetWidget:output_type -> testdata.ToolNamingResponse
-	1, // 5: testdata.ToolNamingService.GetEquityResearchReportForInstitutionalAndRetailClients:output_type -> testdata.ToolNamingResponse
-	3, // [3:6] is the sub-list for method output_type
-	0, // [0:3] is the sub-list for method input_type
+	0, // 3: testdata.ToolAnnotationsService.GetThing:input_type -> testdata.ToolNamingRequest
+	0, // 4: testdata.ToolAnnotationsService.UpsertThing:input_type -> testdata.ToolNamingRequest
+	0, // 5: testdata.ToolAnnotationsService.DeleteThing:input_type -> testdata.ToolNamingRequest
+	0, // 6: testdata.ToolAnnotationsService.PlainThing:input_type -> testdata.ToolNamingRequest
+	1, // 7: testdata.ToolNamingService.GetDashboard:output_type -> testdata.ToolNamingResponse
+	1, // 8: testdata.ToolNamingService.GetWidget:output_type -> testdata.ToolNamingResponse
+	1, // 9: testdata.ToolNamingService.GetEquityResearchReportForInstitutionalAndRetailClients:output_type -> testdata.ToolNamingResponse
+	1, // 10: testdata.ToolAnnotationsService.GetThing:output_type -> testdata.ToolNamingResponse
+	1, // 11: testdata.ToolAnnotationsService.UpsertThing:output_type -> testdata.ToolNamingResponse
+	1, // 12: testdata.ToolAnnotationsService.DeleteThing:output_type -> testdata.ToolNamingResponse
+	1, // 13: testdata.ToolAnnotationsService.PlainThing:output_type -> testdata.ToolNamingResponse
+	7, // [7:14] is the sub-list for method output_type
+	0, // [0:7] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -183,7 +198,7 @@ func file_testdata_tool_naming_proto_init() {
 			NumEnums:      0,
 			NumMessages:   2,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_testdata_tool_naming_proto_goTypes,
 		DependencyIndexes: file_testdata_tool_naming_proto_depIdxs,

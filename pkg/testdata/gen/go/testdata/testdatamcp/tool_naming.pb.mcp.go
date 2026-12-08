@@ -16,16 +16,52 @@ import (
 )
 
 var (
+	ToolAnnotationsService_DeleteThingTool                                        = runtime.Tool{Name: "testdata_ToolAnnotationsService_DeleteThing", Description: "", RawInputSchema: json.RawMessage("{\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}"), RawOutputSchema: json.RawMessage("{\"properties\":{\"result\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}"), Annotations: &mcp.ToolAnnotations{DestructiveHint: runtime.Ptr(true), IdempotentHint: true}}
+	ToolAnnotationsService_GetThingTool                                           = runtime.Tool{Name: "testdata_ToolAnnotationsService_GetThing", Description: "", RawInputSchema: json.RawMessage("{\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}"), RawOutputSchema: json.RawMessage("{\"properties\":{\"result\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}"), Annotations: &mcp.ToolAnnotations{Title: "Get Thing", ReadOnlyHint: true}}
+	ToolAnnotationsService_PlainThingTool                                         = runtime.Tool{Name: "testdata_ToolAnnotationsService_PlainThing", Description: "", RawInputSchema: json.RawMessage("{\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}"), RawOutputSchema: json.RawMessage("{\"properties\":{\"result\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}")}
+	ToolAnnotationsService_UpsertThingTool                                        = runtime.Tool{Name: "testdata_ToolAnnotationsService_UpsertThing", Description: "", RawInputSchema: json.RawMessage("{\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}"), RawOutputSchema: json.RawMessage("{\"properties\":{\"result\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}"), Annotations: &mcp.ToolAnnotations{DestructiveHint: runtime.Ptr(false), IdempotentHint: true}}
 	ToolNamingService_GetDashboardTool                                            = runtime.Tool{Name: "get_dashboard", Description: "Configured: emitted exactly as authored, no service prefix.\n", RawInputSchema: json.RawMessage("{\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}"), RawOutputSchema: json.RawMessage("{\"properties\":{\"result\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}")}
 	ToolNamingService_GetEquityResearchReportForInstitutionalAndRetailClientsTool = runtime.Tool{Name: "testdata_ToolNamingService_GetEquityResearchReportForInstitutionalAndRetailClients", Description: "Derived and long: 82 characters, within the limit.\n", RawInputSchema: json.RawMessage("{\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}"), RawOutputSchema: json.RawMessage("{\"properties\":{\"result\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}")}
 	ToolNamingService_GetWidgetTool                                               = runtime.Tool{Name: "testdata_ToolNamingService_GetWidget", Description: "Derived: full proto path with underscores, unchanged behavior.\n", RawInputSchema: json.RawMessage("{\"properties\":{\"id\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}"), RawOutputSchema: json.RawMessage("{\"properties\":{\"result\":{\"type\":\"string\"}},\"required\":[],\"type\":\"object\"}")}
 )
+
+// ToolAnnotationsServiceServer is compatible with the grpc-go server interface.
+type ToolAnnotationsServiceServer interface {
+	DeleteThing(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error)
+	GetThing(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error)
+	PlainThing(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error)
+	UpsertThing(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error)
+}
 
 // ToolNamingServiceServer is compatible with the grpc-go server interface.
 type ToolNamingServiceServer interface {
 	GetDashboard(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error)
 	GetEquityResearchReportForInstitutionalAndRetailClients(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error)
 	GetWidget(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error)
+}
+
+// RegisterToolAnnotationsServiceHandler registers standard MCP handlers for ToolAnnotationsService
+func RegisterToolAnnotationsServiceHandler(s *mcp.Server, srv ToolAnnotationsServiceServer, opts ...runtime.Option) {
+	config := runtime.NewConfig()
+	for _, opt := range opts {
+		opt(config)
+	}
+	DeleteThingTool := runtime.ApplyConfig(ToolAnnotationsService_DeleteThingTool, config)
+	if config.ShouldRegister(DeleteThingTool.Name) {
+		s.AddTool(DeleteThingTool.MCP(), runtime.Handle(config, srv.DeleteThing))
+	}
+	GetThingTool := runtime.ApplyConfig(ToolAnnotationsService_GetThingTool, config)
+	if config.ShouldRegister(GetThingTool.Name) {
+		s.AddTool(GetThingTool.MCP(), runtime.Handle(config, srv.GetThing))
+	}
+	PlainThingTool := runtime.ApplyConfig(ToolAnnotationsService_PlainThingTool, config)
+	if config.ShouldRegister(PlainThingTool.Name) {
+		s.AddTool(PlainThingTool.MCP(), runtime.Handle(config, srv.PlainThing))
+	}
+	UpsertThingTool := runtime.ApplyConfig(ToolAnnotationsService_UpsertThingTool, config)
+	if config.ShouldRegister(UpsertThingTool.Name) {
+		s.AddTool(UpsertThingTool.MCP(), runtime.Handle(config, srv.UpsertThing))
+	}
 }
 
 // RegisterToolNamingServiceHandler registers standard MCP handlers for ToolNamingService
@@ -48,11 +84,51 @@ func RegisterToolNamingServiceHandler(s *mcp.Server, srv ToolNamingServiceServer
 	}
 }
 
+// ToolAnnotationsServiceClient is compatible with the grpc-go client interface.
+type ToolAnnotationsServiceClient interface {
+	DeleteThing(ctx context.Context, req *testdata.ToolNamingRequest, opts ...grpc.CallOption) (*testdata.ToolNamingResponse, error)
+	GetThing(ctx context.Context, req *testdata.ToolNamingRequest, opts ...grpc.CallOption) (*testdata.ToolNamingResponse, error)
+	PlainThing(ctx context.Context, req *testdata.ToolNamingRequest, opts ...grpc.CallOption) (*testdata.ToolNamingResponse, error)
+	UpsertThing(ctx context.Context, req *testdata.ToolNamingRequest, opts ...grpc.CallOption) (*testdata.ToolNamingResponse, error)
+}
+
 // ToolNamingServiceClient is compatible with the grpc-go client interface.
 type ToolNamingServiceClient interface {
 	GetDashboard(ctx context.Context, req *testdata.ToolNamingRequest, opts ...grpc.CallOption) (*testdata.ToolNamingResponse, error)
 	GetEquityResearchReportForInstitutionalAndRetailClients(ctx context.Context, req *testdata.ToolNamingRequest, opts ...grpc.CallOption) (*testdata.ToolNamingResponse, error)
 	GetWidget(ctx context.Context, req *testdata.ToolNamingRequest, opts ...grpc.CallOption) (*testdata.ToolNamingResponse, error)
+}
+
+// ForwardToToolAnnotationsServiceClient registers a gRPC client, to forward MCP calls to it.
+func ForwardToToolAnnotationsServiceClient(s *mcp.Server, client ToolAnnotationsServiceClient, opts ...runtime.Option) {
+	config := runtime.NewConfig()
+	for _, opt := range opts {
+		opt(config)
+	}
+	DeleteThingTool := runtime.ApplyConfig(ToolAnnotationsService_DeleteThingTool, config)
+	if config.ShouldRegister(DeleteThingTool.Name) {
+		s.AddTool(DeleteThingTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error) {
+			return client.DeleteThing(ctx, req)
+		}))
+	}
+	GetThingTool := runtime.ApplyConfig(ToolAnnotationsService_GetThingTool, config)
+	if config.ShouldRegister(GetThingTool.Name) {
+		s.AddTool(GetThingTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error) {
+			return client.GetThing(ctx, req)
+		}))
+	}
+	PlainThingTool := runtime.ApplyConfig(ToolAnnotationsService_PlainThingTool, config)
+	if config.ShouldRegister(PlainThingTool.Name) {
+		s.AddTool(PlainThingTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error) {
+			return client.PlainThing(ctx, req)
+		}))
+	}
+	UpsertThingTool := runtime.ApplyConfig(ToolAnnotationsService_UpsertThingTool, config)
+	if config.ShouldRegister(UpsertThingTool.Name) {
+		s.AddTool(UpsertThingTool.MCP(), runtime.Handle(config, func(ctx context.Context, req *testdata.ToolNamingRequest) (*testdata.ToolNamingResponse, error) {
+			return client.UpsertThing(ctx, req)
+		}))
+	}
 }
 
 // ForwardToToolNamingServiceClient registers a gRPC client, to forward MCP calls to it.

@@ -133,11 +133,16 @@ func RegisterService(s *mcp.Server, sd protoreflect.ServiceDescriptor, handler H
 			comment = opts.CommentProvider(method)
 		}
 
+		annotations, err := ToolAnnotationsForMethod(method)
+		if err != nil {
+			return err
+		}
 		tool := runtime.Tool{
 			Name:            tm.name,
 			Description:     CleanComment(comment),
 			RawInputSchema:  marshalTopLevelSchema(method.Input(), schemaOpts),
 			RawOutputSchema: marshalTopLevelSchema(method.Output(), outputSchemaOptions(schemaOpts)),
+			Annotations:     annotations,
 		}
 
 		// tm.name already carries NamePrefix.

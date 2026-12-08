@@ -223,3 +223,226 @@ var ToolNamingService_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "testdata/tool_naming.proto",
 }
+
+const (
+	ToolAnnotationsService_GetThing_FullMethodName    = "/testdata.ToolAnnotationsService/GetThing"
+	ToolAnnotationsService_UpsertThing_FullMethodName = "/testdata.ToolAnnotationsService/UpsertThing"
+	ToolAnnotationsService_DeleteThing_FullMethodName = "/testdata.ToolAnnotationsService/DeleteThing"
+	ToolAnnotationsService_PlainThing_FullMethodName  = "/testdata.ToolAnnotationsService/PlainThing"
+)
+
+// ToolAnnotationsServiceClient is the client API for ToolAnnotationsService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// ToolAnnotationsService pins tool annotations in golden output: each hint
+// alone, an explicit destructive_hint=false, and a method with none.
+type ToolAnnotationsServiceClient interface {
+	GetThing(ctx context.Context, in *ToolNamingRequest, opts ...grpc.CallOption) (*ToolNamingResponse, error)
+	UpsertThing(ctx context.Context, in *ToolNamingRequest, opts ...grpc.CallOption) (*ToolNamingResponse, error)
+	DeleteThing(ctx context.Context, in *ToolNamingRequest, opts ...grpc.CallOption) (*ToolNamingResponse, error)
+	PlainThing(ctx context.Context, in *ToolNamingRequest, opts ...grpc.CallOption) (*ToolNamingResponse, error)
+}
+
+type toolAnnotationsServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewToolAnnotationsServiceClient(cc grpc.ClientConnInterface) ToolAnnotationsServiceClient {
+	return &toolAnnotationsServiceClient{cc}
+}
+
+func (c *toolAnnotationsServiceClient) GetThing(ctx context.Context, in *ToolNamingRequest, opts ...grpc.CallOption) (*ToolNamingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ToolNamingResponse)
+	err := c.cc.Invoke(ctx, ToolAnnotationsService_GetThing_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *toolAnnotationsServiceClient) UpsertThing(ctx context.Context, in *ToolNamingRequest, opts ...grpc.CallOption) (*ToolNamingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ToolNamingResponse)
+	err := c.cc.Invoke(ctx, ToolAnnotationsService_UpsertThing_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *toolAnnotationsServiceClient) DeleteThing(ctx context.Context, in *ToolNamingRequest, opts ...grpc.CallOption) (*ToolNamingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ToolNamingResponse)
+	err := c.cc.Invoke(ctx, ToolAnnotationsService_DeleteThing_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *toolAnnotationsServiceClient) PlainThing(ctx context.Context, in *ToolNamingRequest, opts ...grpc.CallOption) (*ToolNamingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ToolNamingResponse)
+	err := c.cc.Invoke(ctx, ToolAnnotationsService_PlainThing_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// ToolAnnotationsServiceServer is the server API for ToolAnnotationsService service.
+// All implementations must embed UnimplementedToolAnnotationsServiceServer
+// for forward compatibility.
+//
+// ToolAnnotationsService pins tool annotations in golden output: each hint
+// alone, an explicit destructive_hint=false, and a method with none.
+type ToolAnnotationsServiceServer interface {
+	GetThing(context.Context, *ToolNamingRequest) (*ToolNamingResponse, error)
+	UpsertThing(context.Context, *ToolNamingRequest) (*ToolNamingResponse, error)
+	DeleteThing(context.Context, *ToolNamingRequest) (*ToolNamingResponse, error)
+	PlainThing(context.Context, *ToolNamingRequest) (*ToolNamingResponse, error)
+	mustEmbedUnimplementedToolAnnotationsServiceServer()
+}
+
+// UnimplementedToolAnnotationsServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedToolAnnotationsServiceServer struct{}
+
+func (UnimplementedToolAnnotationsServiceServer) GetThing(context.Context, *ToolNamingRequest) (*ToolNamingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetThing not implemented")
+}
+func (UnimplementedToolAnnotationsServiceServer) UpsertThing(context.Context, *ToolNamingRequest) (*ToolNamingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpsertThing not implemented")
+}
+func (UnimplementedToolAnnotationsServiceServer) DeleteThing(context.Context, *ToolNamingRequest) (*ToolNamingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteThing not implemented")
+}
+func (UnimplementedToolAnnotationsServiceServer) PlainThing(context.Context, *ToolNamingRequest) (*ToolNamingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PlainThing not implemented")
+}
+func (UnimplementedToolAnnotationsServiceServer) mustEmbedUnimplementedToolAnnotationsServiceServer() {
+}
+func (UnimplementedToolAnnotationsServiceServer) testEmbeddedByValue() {}
+
+// UnsafeToolAnnotationsServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to ToolAnnotationsServiceServer will
+// result in compilation errors.
+type UnsafeToolAnnotationsServiceServer interface {
+	mustEmbedUnimplementedToolAnnotationsServiceServer()
+}
+
+func RegisterToolAnnotationsServiceServer(s grpc.ServiceRegistrar, srv ToolAnnotationsServiceServer) {
+	// If the following call pancis, it indicates UnimplementedToolAnnotationsServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&ToolAnnotationsService_ServiceDesc, srv)
+}
+
+func _ToolAnnotationsService_GetThing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ToolNamingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ToolAnnotationsServiceServer).GetThing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ToolAnnotationsService_GetThing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ToolAnnotationsServiceServer).GetThing(ctx, req.(*ToolNamingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ToolAnnotationsService_UpsertThing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ToolNamingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ToolAnnotationsServiceServer).UpsertThing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ToolAnnotationsService_UpsertThing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ToolAnnotationsServiceServer).UpsertThing(ctx, req.(*ToolNamingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ToolAnnotationsService_DeleteThing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ToolNamingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ToolAnnotationsServiceServer).DeleteThing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ToolAnnotationsService_DeleteThing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ToolAnnotationsServiceServer).DeleteThing(ctx, req.(*ToolNamingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ToolAnnotationsService_PlainThing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ToolNamingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ToolAnnotationsServiceServer).PlainThing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ToolAnnotationsService_PlainThing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ToolAnnotationsServiceServer).PlainThing(ctx, req.(*ToolNamingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// ToolAnnotationsService_ServiceDesc is the grpc.ServiceDesc for ToolAnnotationsService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var ToolAnnotationsService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "testdata.ToolAnnotationsService",
+	HandlerType: (*ToolAnnotationsServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetThing",
+			Handler:    _ToolAnnotationsService_GetThing_Handler,
+		},
+		{
+			MethodName: "UpsertThing",
+			Handler:    _ToolAnnotationsService_UpsertThing_Handler,
+		},
+		{
+			MethodName: "DeleteThing",
+			Handler:    _ToolAnnotationsService_DeleteThing_Handler,
+		},
+		{
+			MethodName: "PlainThing",
+			Handler:    _ToolAnnotationsService_PlainThing_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "testdata/tool_naming.proto",
+}

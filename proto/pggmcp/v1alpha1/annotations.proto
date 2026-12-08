@@ -27,4 +27,35 @@ extend google.protobuf.MethodOptions {
   // duplicate name within the same service (one service is one MCP
   // server registration; different services may reuse a name).
   string tool_name = 58800;
+
+  // tool_annotations sets MCP tool annotations (behavioral hints) for this
+  // method's tool. Unset hints are omitted so MCP clients apply the
+  // specification defaults. See ToolAnnotations.
+  ToolAnnotations tool_annotations = 58801;
+}
+
+// ToolAnnotations are the MCP [tool annotation](https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations)
+// hints.
+// They are hints for clients, not guarantees, and not a security boundary.
+// Each field has explicit presence: an unset field is left out of the tool
+// definition so the MCP default applies, which matters for destructive_hint
+// because its default is true.
+message ToolAnnotations {
+  // title: a human-readable display name for the tool, emitted as the
+  // annotations title. An empty string is treated as unset.
+  optional string title = 1;
+
+  // read_only_hint: the tool does not modify its environment. MCP default: false.
+  optional bool read_only_hint = 2;
+
+  // destructive_hint: the tool may perform destructive updates rather than
+  // purely additive ones. Meaningful only when the tool is not read-only.
+  // MCP default: true. Setting both read_only_hint and destructive_hint to
+  // true fails code generation.
+  optional bool destructive_hint = 3;
+
+  // idempotent_hint: calling the tool repeatedly with the same arguments has
+  // no additional effect. Meaningful only when the tool is not read-only.
+  // MCP default: false.
+  optional bool idempotent_hint = 4;
 }
