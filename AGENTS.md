@@ -24,6 +24,7 @@ cmd/protoc-gen-go-mcp/   plugin entry point
 pkg/gen/                 descriptor-based library, independent of protoc
   schema.go              JSON schema generation
   toolname.go            (pggmcp.v1alpha1.tool_name) option handling and validation
+  annotations.go         (pggmcp.v1alpha1.tool_annotations) -> mcp.ToolAnnotations
   register.go            gen.RegisterService: dynamic registration from any ServiceDescriptor
 pkg/generator/           protoc plugin: Go template output, delegates to pkg/gen
 pkg/runtime/             used by generated and dynamic code
@@ -45,6 +46,7 @@ examples/gosdk/          runnable static example
 - Responses omit default-valued fields (`runtime.EncodeMessage` does not set `EmitDefaultValues`), so a `read_mask`-excluded field is absent, not a fake zero. Output schemas therefore carry no `required` (`SchemaOptions.OmitRequired`); `field_behavior` REQUIRED and `(buf.validate.oneof).required` are request-side.
 - Oneofs are nested discriminated objects (`which` + member), rewritten by `runtime.DecodeArguments` before protojson. Providers reject top-level `anyOf`.
 - Tool names follow the MCP spec (2026-07-28 tool-name rules: 1-128 chars of `A-Za-z0-9_.-`), not any LLM provider's rules. `(pggmcp.v1alpha1.tool_name)` if set, else the `naming` pattern (`fully_qualified` default: full proto name with `.` -> `_`; `service_method`: `Service_Method`; `method_only`: `Method`). The `.` -> `_` rewrite is the one provider accommodation kept: some providers reject dots. Invalid or over-long names are errors on both paths. All resolution lives in `gen.ToolNameForMethod`; duplicates are checked per service only. The `pggmcp.v1alpha1.tool_name` option keeps upstream's field number (58800) and type, so descriptors annotated for upstream still decode, but the proto package differs, so annotated protos must import `pggmcp/v1alpha1/annotations.proto`.
+- `(pggmcp.v1alpha1.tool_annotations)` (field 58801) sets `readOnlyHint`, `destructiveHint`, `idempotentHint` and `title` (annotations title, not `Tool.Title`). Hints are `optional`, and unset ones are not emitted, so MCP defaults apply (`destructiveHint` defaults to true, so an explicit `false` must survive). `read_only_hint` and `destructive_hint` both true is a generation/registration error. Both paths resolve it through `gen.ToolAnnotationsForMethod`; the generator renders it in `toolLiteral`.
 - Golden test re-runs the generator in-process against compiled descriptors; no shell or buf at test time.
 
 ## Workflow

@@ -23,6 +23,8 @@ import (
 type methodSpec struct {
 	name     string
 	toolName *string
+	// annotations, when non-nil, sets (pggmcp.v1alpha1.tool_annotations).
+	annotations *pggmcp.ToolAnnotations
 }
 
 // testServiceProto builds a dynamic service descriptor in declaration
@@ -36,9 +38,14 @@ func testServiceProto(t *testing.T, serviceName string, methods []methodSpec) pr
 			InputType:  proto.String(".test.v1.Empty"),
 			OutputType: proto.String(".test.v1.Empty"),
 		}
-		if m.toolName != nil {
+		if m.toolName != nil || m.annotations != nil {
 			opts := &descriptorpb.MethodOptions{}
-			proto.SetExtension(opts, pggmcp.E_ToolName, *m.toolName)
+			if m.toolName != nil {
+				proto.SetExtension(opts, pggmcp.E_ToolName, *m.toolName)
+			}
+			if m.annotations != nil {
+				proto.SetExtension(opts, pggmcp.E_ToolAnnotations, m.annotations)
+			}
 			mdp.Options = opts
 		}
 		mdps = append(mdps, mdp)

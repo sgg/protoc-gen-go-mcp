@@ -559,9 +559,14 @@ outer:
 
 // ToolForMethod generates the MCP tool definition for a given RPC method
 // descriptor (input and output JSON schemas plus name and description).
-// The name is resolved by ToolNameForMethod, whose error it returns.
+// The name is resolved by ToolNameForMethod and the annotations by
+// ToolAnnotationsForMethod; their errors are returned.
 func ToolForMethod(method protoreflect.MethodDescriptor, comment string, naming ToolNaming) (runtime.Tool, error) {
 	toolName, err := ToolNameForMethod(method, naming)
+	if err != nil {
+		return runtime.Tool{}, err
+	}
+	annotations, err := ToolAnnotationsForMethod(method)
 	if err != nil {
 		return runtime.Tool{}, err
 	}
@@ -570,6 +575,7 @@ func ToolForMethod(method protoreflect.MethodDescriptor, comment string, naming 
 		Description:     CleanComment(comment),
 		RawInputSchema:  marshalTopLevelSchema(method.Input(), SchemaOptions{}),
 		RawOutputSchema: marshalTopLevelSchema(method.Output(), outputSchemaOptions(SchemaOptions{})),
+		Annotations:     annotations,
 	}, nil
 }
 

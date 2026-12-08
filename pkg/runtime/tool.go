@@ -14,6 +14,8 @@ type Tool struct {
 	Description     string
 	RawInputSchema  json.RawMessage
 	RawOutputSchema json.RawMessage
+	// Annotations are the MCP behavioral hints; nil when none are set.
+	Annotations *mcp.ToolAnnotations
 }
 
 // MCP converts the tool to a go-sdk tool. OutputSchema is set only when the
@@ -23,9 +25,14 @@ func (t Tool) MCP() *mcp.Tool {
 		Name:        t.Name,
 		Description: t.Description,
 		InputSchema: t.RawInputSchema,
+		Annotations: t.Annotations,
 	}
 	if len(t.RawOutputSchema) > 0 {
 		out.OutputSchema = t.RawOutputSchema
 	}
 	return out
 }
+
+// Ptr returns a pointer to v. Generated code uses it for optional hints such
+// as ToolAnnotations.DestructiveHint, where nil (unset) differs from false.
+func Ptr[T any](v T) *T { return &v }

@@ -41,3 +41,30 @@ service ToolNamingService {
   // Derived and long: 82 characters, within the limit.
   rpc GetEquityResearchReportForInstitutionalAndRetailClients(ToolNamingRequest) returns (ToolNamingResponse) {}
 }
+
+// ToolAnnotationsService pins tool annotations in golden output: each hint
+// alone, an explicit destructive_hint=false, and a method with none.
+service ToolAnnotationsService {
+  rpc GetThing(ToolNamingRequest) returns (ToolNamingResponse) {
+    option (pggmcp.v1alpha1.tool_annotations) = {
+      read_only_hint: true
+      title: "Get Thing"
+    };
+  }
+
+  rpc UpsertThing(ToolNamingRequest) returns (ToolNamingResponse) {
+    option (pggmcp.v1alpha1.tool_annotations) = {
+      destructive_hint: false
+      idempotent_hint: true
+    };
+  }
+
+  rpc DeleteThing(ToolNamingRequest) returns (ToolNamingResponse) {
+    option (pggmcp.v1alpha1.tool_annotations) = {
+      destructive_hint: true
+      idempotent_hint: true
+    };
+  }
+
+  rpc PlainThing(ToolNamingRequest) returns (ToolNamingResponse) {}
+}
