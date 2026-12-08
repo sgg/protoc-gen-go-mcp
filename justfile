@@ -25,13 +25,13 @@ generate:
     cd proto && buf generate
     # The test module cannot depend on the sibling proto/ module, so it gets a
     # generated copy of the annotations (untracked, never edit it).
-    mkdir -p pkg/testdata/proto/mcp/v1
-    cp proto/mcp/v1/annotations.proto pkg/testdata/proto/mcp/v1/annotations.proto
+    mkdir -p pkg/testdata/proto/pggmcp/v1alpha1
+    cp proto/pggmcp/v1alpha1/annotations.proto pkg/testdata/proto/pggmcp/v1alpha1/annotations.proto
     cd pkg/testdata && buf generate --exclude-path buf/validate --exclude-path google/api
     rm -rf pkg/testdata/gen/go/buf/
-    rm -rf pkg/testdata/gen/go/mcp/
+    rm -rf pkg/testdata/gen/go/pggmcp/
     cd pkg/testdata && buf build -o gen/descriptors.binpb --exclude-path buf/validate
-    go tool gofumpt -l -w pkg/mcpv1/ pkg/testdata/
+    go tool gofumpt -l -w pkg/pggmcp/v1alpha1/ pkg/testdata/
 
 # Install binary to GOPATH/bin
 install:
@@ -39,4 +39,4 @@ install:
 
 # Format code (excludes generated protobuf files)
 fmt:
-    find . -name '*.go' -not -path './pkg/testdata/gen/*' -not -path './pkg/mcpv1/*' | xargs go tool gofumpt -l -w
+    find . -name '*.go' -not -path './pkg/testdata/gen/*' -not -path './pkg/pggmcp/v1alpha1/*' | xargs go tool gofumpt -l -w

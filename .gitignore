@@ -26,6 +26,6 @@ go.work.sum
 
 /examples/gosdk/gosdk
 pkg/testdata/gen/go/buf/
-pkg/testdata/gen/go/mcp/
-# Copied from proto/mcp/v1 by `just generate`
-pkg/testdata/proto/mcp/
+pkg/testdata/gen/go/pggmcp/
+# Copied from proto/pggmcp/v1alpha1 by `just generate`
+pkg/testdata/proto/pggmcp/

@@ -41,7 +41,7 @@ type FileGenerator struct {
 }
 
 // NewFileGenerator returns a generator for one file; naming selects how tool
-// names are derived for methods without a (mcp.v1.tool_name) option.
+// names are derived for methods without a (pggmcp.v1alpha1.tool_name) option.
 func NewFileGenerator(f *protogen.File, plugin *protogen.Plugin, naming gen.ToolNaming) *FileGenerator {
 	plugin.SupportedFeatures |= uint64(pluginpb.CodeGeneratorResponse_FEATURE_PROTO3_OPTIONAL)
 
@@ -217,7 +217,7 @@ func (g *FileGenerator) Generate(packageSuffix string) {
 		// they just can't be registered on the same server. Derived
 		// names are unique within a service under every naming pattern
 		// (method names are), so a duplicate can only come from the
-		// (mcp.v1.tool_name) option. Cross-service collisions, which
+		// (pggmcp.v1alpha1.tool_name) option. Cross-service collisions, which
 		// service_method and method_only make possible, are the
 		// caller's to avoid.
 		seenToolNames := map[string]string{}
@@ -233,7 +233,7 @@ func (g *FileGenerator) Generate(packageSuffix string) {
 
 			comment := string(meth.Comments.Leading)
 
-			// An invalid (mcp.v1.tool_name) fails generation instead of
+			// An invalid (pggmcp.v1alpha1.tool_name) fails generation instead of
 			// emitting a name a provider will reject at request time.
 			tool, err := gen.ToolForMethod(meth.Desc, comment, g.naming)
 			if err != nil {

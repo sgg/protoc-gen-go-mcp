@@ -1,10 +1,10 @@
 syntax = "proto3";
 
-package mcp.v1;
+package pggmcp.v1alpha1;
 
 import "google/protobuf/descriptor.proto";
 
-option go_package = "github.com/sgg/protoc-gen-go-mcp/pkg/mcpv1;mcpv1";
+option go_package = "github.com/sgg/protoc-gen-go-mcp/pkg/pggmcp/v1alpha1;pggmcpv1alpha1";
 
 extend google.protobuf.MethodOptions {
   // tool_name overrides the derived MCP tool name for this method.
@@ -17,7 +17,7 @@ extend google.protobuf.MethodOptions {
   // name instead, e.g.:
   //
   //   rpc GetEquityResearchReport(...) returns (...) {
-  //     option (mcp.v1.tool_name) = "get_equity_research_report";
+  //     option (pggmcp.v1alpha1.tool_name) = "get_equity_research_report";
   //   }
   //
   // The value must follow the MCP specification's tool-name rules

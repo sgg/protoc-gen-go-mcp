@@ -2,9 +2,9 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        (unknown)
-// source: mcp/v1/annotations.proto
+// source: pggmcp/v1alpha1/annotations.proto
 
-package mcpv1
+package pggmcpv1alpha1
 
 import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
@@ -21,14 +21,14 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-var file_mcp_v1_annotations_proto_extTypes = []protoimpl.ExtensionInfo{
+var file_pggmcp_v1alpha1_annotations_proto_extTypes = []protoimpl.ExtensionInfo{
 	{
 		ExtendedType:  (*descriptorpb.MethodOptions)(nil),
 		ExtensionType: (*string)(nil),
 		Field:         58800,
-		Name:          "mcp.v1.tool_name",
+		Name:          "pggmcp.v1alpha1.tool_name",
 		Tag:           "bytes,58800,opt,name=tool_name",
-		Filename:      "mcp/v1/annotations.proto",
+		Filename:      "pggmcp/v1alpha1/annotations.proto",
 	},
 }
 
@@ -44,7 +44,7 @@ var (
 	// name instead, e.g.:
 	//
 	//   rpc GetEquityResearchReport(...) returns (...) {
-	//     option (mcp.v1.tool_name) = "get_equity_research_report";
+	//     option (pggmcp.v1alpha1.tool_name) = "get_equity_research_report";
 	//   }
 	//
 	// The value must follow the MCP specification's tool-name rules
@@ -55,21 +55,21 @@ var (
 	// server registration; different services may reuse a name).
 	//
 	// optional string tool_name = 58800;
-	E_ToolName = &file_mcp_v1_annotations_proto_extTypes[0]
+	E_ToolName = &file_pggmcp_v1alpha1_annotations_proto_extTypes[0]
 )
 
-var File_mcp_v1_annotations_proto protoreflect.FileDescriptor
+var File_pggmcp_v1alpha1_annotations_proto protoreflect.FileDescriptor
 
-const file_mcp_v1_annotations_proto_rawDesc = "" +
+const file_pggmcp_v1alpha1_annotations_proto_rawDesc = "" +
 	"\n" +
-	"\x18mcp/v1/annotations.proto\x12\x06mcp.v1\x1a google/protobuf/descriptor.proto:=\n" +
-	"\ttool_name\x12\x1e.google.protobuf.MethodOptions\x18\xb0\xcb\x03 \x01(\tR\btoolNameB2Z0github.com/sgg/protoc-gen-go-mcp/pkg/mcpv1;mcpv1b\x06proto3"
+	"!pggmcp/v1alpha1/annotations.proto\x12\x0fpggmcp.v1alpha1\x1a google/protobuf/descriptor.proto:=\n" +
+	"\ttool_name\x12\x1e.google.protobuf.MethodOptions\x18\xb0\xcb\x03 \x01(\tR\btoolNameBEZCgithub.com/sgg/protoc-gen-go-mcp/pkg/pggmcp/v1alpha1;pggmcpv1alpha1b\x06proto3"
 
-var file_mcp_v1_annotations_proto_goTypes = []any{
+var file_pggmcp_v1alpha1_annotations_proto_goTypes = []any{
 	(*descriptorpb.MethodOptions)(nil), // 0: google.protobuf.MethodOptions
 }
-var file_mcp_v1_annotations_proto_depIdxs = []int32{
-	0, // 0: mcp.v1.tool_name:extendee -> google.protobuf.MethodOptions
+var file_pggmcp_v1alpha1_annotations_proto_depIdxs = []int32{
+	0, // 0: pggmcp.v1alpha1.tool_name:extendee -> google.protobuf.MethodOptions
 	1, // [1:1] is the sub-list for method output_type
 	1, // [1:1] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
@@ -77,26 +77,26 @@ var file_mcp_v1_annotations_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for field type_name
 }
 
-func init() { file_mcp_v1_annotations_proto_init() }
-func file_mcp_v1_annotations_proto_init() {
-	if File_mcp_v1_annotations_proto != nil {
+func init() { file_pggmcp_v1alpha1_annotations_proto_init() }
+func file_pggmcp_v1alpha1_annotations_proto_init() {
+	if File_pggmcp_v1alpha1_annotations_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mcp_v1_annotations_proto_rawDesc), len(file_mcp_v1_annotations_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_pggmcp_v1alpha1_annotations_proto_rawDesc), len(file_pggmcp_v1alpha1_annotations_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   0,
 			NumExtensions: 1,
 			NumServices:   0,
 		},
-		GoTypes:           file_mcp_v1_annotations_proto_goTypes,
-		DependencyIndexes: file_mcp_v1_annotations_proto_depIdxs,
-		ExtensionInfos:    file_mcp_v1_annotations_proto_extTypes,
+		GoTypes:           file_pggmcp_v1alpha1_annotations_proto_goTypes,
+		DependencyIndexes: file_pggmcp_v1alpha1_annotations_proto_depIdxs,
+		ExtensionInfos:    file_pggmcp_v1alpha1_annotations_proto_extTypes,
 	}.Build()
-	File_mcp_v1_annotations_proto = out.File
-	file_mcp_v1_annotations_proto_goTypes = nil
-	file_mcp_v1_annotations_proto_depIdxs = nil
+	File_pggmcp_v1alpha1_annotations_proto = out.File
+	file_pggmcp_v1alpha1_annotations_proto_goTypes = nil
+	file_pggmcp_v1alpha1_annotations_proto_depIdxs = nil
 }

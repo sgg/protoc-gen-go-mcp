@@ -41,7 +41,7 @@ import (
 var goldenProtoFiles = []string{
 	"testdata/test_service.proto",
 	"testdata/edge_cases.proto",
-	// Pins tool naming: configured (mcp.v1.tool_name) emitted
+	// Pins tool naming: configured (pggmcp.v1alpha1.tool_name) emitted
 	// verbatim, derived names, and long derived names emitted in full.
 	"testdata/tool_naming.proto",
 }

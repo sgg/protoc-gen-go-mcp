@@ -12,11 +12,11 @@ managed:
     - file_option: go_package
       path: buf/validate/validate.proto
     # The vendored annotations proto must keep its real go_package
-    # (pkg/mcpv1) so generated testdata code never registers a second
-    # copy of mcp/v1/annotations.proto; its Go output is deleted after
+    # (pkg/pggmcp/v1alpha1) so generated testdata code never registers a second
+    # copy of pggmcp/v1alpha1/annotations.proto; its Go output is deleted after
     # generation (see justfile).
     - file_option: go_package
-      path: mcp/v1/annotations.proto
+      path: pggmcp/v1alpha1/annotations.proto
 inputs:
   - directory: proto
 plugins:

@@ -43,7 +43,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // ToolNamingService pins tool naming in golden output: a configured
-// (mcp.v1.tool_name), a plain derived name, and a long derived name
+// (pggmcp.v1alpha1.tool_name), a plain derived name, and a long derived name
 // within the 128-character limit.
 type ToolNamingServiceClient interface {
 	// Configured: emitted exactly as authored, no service prefix.
@@ -97,7 +97,7 @@ func (c *toolNamingServiceClient) GetEquityResearchReportForInstitutionalAndReta
 // for forward compatibility.
 //
 // ToolNamingService pins tool naming in golden output: a configured
-// (mcp.v1.tool_name), a plain derived name, and a long derived name
+// (pggmcp.v1alpha1.tool_name), a plain derived name, and a long derived name
 // within the 128-character limit.
 type ToolNamingServiceServer interface {
 	// Configured: emitted exactly as authored, no service prefix.

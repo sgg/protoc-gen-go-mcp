@@ -11,7 +11,7 @@ import (
 )
 
 // The naming option changes derived names in generated code; a configured
-// (mcp.v1.tool_name) wins under every pattern.
+// (pggmcp.v1alpha1.tool_name) wins under every pattern.
 func TestGenerateNaming(t *testing.T) {
 	const longMethod = "GetEquityResearchReportForInstitutionalAndRetailClients"
 	tests := []struct {
